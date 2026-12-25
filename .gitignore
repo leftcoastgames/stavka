@@ -15,9 +15,12 @@ nohup.out
 .coverage.*
 coverage.xml
 
-# Secrets never enter the repo (universal secret law)
+# secrets never enter the repo (universal secret law)
 .env
 deploy.local.json
+
+# machine settings — never committed
+.vscode/settings.json
 
 # Node stack section (standards/templates/gitignore-node)
 node_modules/
