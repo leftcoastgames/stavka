@@ -1,5 +1,7 @@
 # stavka
 
+<!-- readme: stub(#2) — the hero capture waits for the first player surface; the engine is headless until the M1.x view lands -->
+
 A Red Army company-level wargame: researched norms drive an integer-exact
 continuous simulation on a sub-hex field lattice.
 
