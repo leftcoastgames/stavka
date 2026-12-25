@@ -1,6 +1,6 @@
 # instructions.md — Agent Rules for stavka
 
-class: production game
+class: experimental game
 
 gates: tests on, map on, comments on, a11y stub(#2), credits stub(#3)
 

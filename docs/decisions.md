@@ -10,3 +10,4 @@ Rulings with dates and the why. Append-only; supersessions noted inline.
 | 2026-12-24 | M0 is not carried | the M1 slice is self-contained (all 235 tests pass without it); the frozen reference stays in the archive |
 | 2026-12-24 | The map and comments gates start stubbed on #1 | the payload's comments predate the house law; the migration is deliberate work, not a bootstrap afterthought |
 | 2026-12-24 | No deploy until something ships to a target | there is no deploy ritual without a target; `deploy.sh` arrives with the first one |
+| 2026-12-25 | The category reads experimental, not production | the owner's ruling: the engine is headless with M1.1–M1.6 pending — production promises a ship commitment the roadmap doesn't carry |
