@@ -33,3 +33,22 @@ Session rulings, changelogs, supersessions. Evidence, not law.
   11 RKKA unit + 30 fieldwork + 73 enemy + 16 terrain) and `sheet.mjs`
   work; the `symbols_smoke.mjs`, bible and app pages it names were never
   in the payload.
+
+## Entry #2 — 2026-12-24 · the comment-law migration (#1)
+
+- The whole tree wears the house skin (AGENTS.md §2): every tracked script
+  carries the 3-line `/**` module header and every function, class and method
+  a one-liner. `comment_lint.py`: **clean — 53 scripts**. The prose the
+  compression removed kept its facts; the module essays folded into three
+  dense lines, and the norms-table status legend and the map legends moved to
+  `//` blocks beside the code they describe.
+- `standards/tools/projectmap.ts` vendored to `scripts/projectmap.ts`
+  (byte-identical, `cmp`-checked); `npm run map` generates
+  `docs/PROJECT_MAP.md` — 28 modules. The `map` and `comments` gates flipped
+  on; a11y (#2) and credits (#3) stay stubbed until their surfaces exist.
+- Found and fixed during the pass: the probe scripts still imported the
+  pre-rename `../test/helpers.ts` (tsc never covered `scripts/`, so the
+  `tests/` rename had hidden it) — `npm run facts` and the probes work again.
+- One auditor false-positive fixed in passing: demo.ts's multi-line
+  `writeFileSync(…)` call read as an undocumented method; the payload now
+  builds into a const before the write.

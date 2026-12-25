@@ -1,8 +1,11 @@
-// Tick-adaptability probe (A3): what changes when only the tick changes?
-// Run from the project folder:  npm run probe:tick
+/**
+ * Tick-adaptability probe (A3): what changes when only the tick changes — suppression
+ * trajectories, duel losses, assault timings, march timings, the scripted commander.
+ * Run from the repo root: npm run probe:tick.
+ */
 import { buildWorld, sideLosses, step } from '../src/core/index.ts';
 import { DESIGN, HEX_STEP_MM } from '../src/data/norms.ts';
-import { force, tinyScenario, toe, COMPANY } from '../test/helpers.ts';
+import { force, tinyScenario, toe, COMPANY } from '../tests/helpers.ts';
 import { villageScenarioWithTick } from '../src/scenarios/village.ts';
 import { runWithPolicy } from '../src/run/harness.ts';
 import { commanderIntent } from '../src/run/script.ts';
@@ -12,6 +15,7 @@ const TICKS = [30, 60, 120, 300, 600];
 const sup = (e) => e.suppressionX1E6 / 1e6;
 const noAim = { ...COMPANY, marksmanship: 1 };
 
+/** Build a probe world, optionally skill-1 (no casualties), with per-element postures applied. */
 function world(rows, forces, seed, durationS, tickS, postures, noCasualties = false) {
   const w = buildWorld(tinyScenario({ rows, seed, durationS, tickS, forces }));
   if (noCasualties) w.soldiers.marksmanship.fill(1); // skill 1/50 of the baseline: no hits in hours

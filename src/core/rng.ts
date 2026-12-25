@@ -1,11 +1,7 @@
 /**
- * Stateless hash RNG (A10). There is no RNG object and no mutable seed: every draw
- * is a pure function of (seed, clock, entityId, salt). Replaying the same inputs
- * reproduces the same stream without storing anything, and the draw order between
- * entities cannot matter.
- *
- * Only 32-bit integer operations are used (Math.imul, >>>, ^) so results are exact
- * and identical on every platform.
+ * Stateless hash RNG (A10): every draw is a pure function of (seed, clock,
+ * entityId, salt), so replays reproduce the stream without storing anything and
+ * draw order between entities cannot matter. 32-bit integer ops only — exact.
  */
 import { idiv } from './int.ts';
 
@@ -37,8 +33,7 @@ export function rngU32(seed: number, clock: number, entityId: number, salt: Salt
   return hash32(seed, clock, entityId, salt);
 }
 
-/** Uniform integer in [0, 10^6), i.e. a fixed-point fraction with 6 decimals.
- *  u * 10^6 < 2^53, so the product is exact. */
+/** Uniform integer in [0, 10^6) — a fixed-point fraction; u * 10^6 < 2^53 stays exact. */
 export function rngX1E6(seed: number, clock: number, entityId: number, salt: Salt): number {
   const u = rngU32(seed, clock, entityId, salt);
   const p = u * 1_000_000;

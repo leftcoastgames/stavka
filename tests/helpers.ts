@@ -1,11 +1,7 @@
 /**
- * Test helpers: a minimal scenario builder so each test can set up exactly the
- * situation it needs (two units in one hex, one unit on a road, a cut-off unit).
- *
- * Map rows use the same legend as the demo scenario, plus the terrain kinds of the
- * scenario pack:
- *   '.' open, 'r' road, 'f' forest, 'v' village, 's' stream, 'b' bridge,
- *   'h' hill, 't' trench, 'm' marsh, 'w' ford (a stream that can be waded), 'g' ravine
+ * Test helpers: a minimal scenario builder so each test can set up exactly the situation it needs (two
+ * units in one hex, one on a road, a cut-off unit). Map rows use the demo legend plus the pack's kinds:
+ * . open, r road, f forest, v village, s stream, b bridge, h hill, t trench, m marsh, w ford, g ravine.
  */
 import type { ForceSpec, OrderInput, Scenario, SimEvent, TerrainKind, World } from '../src/core/types.ts';
 import { PLAYER } from '../src/core/types.ts';
@@ -45,6 +41,7 @@ export interface TinySpec {
   extra?: Partial<Scenario>;
 }
 
+/** A ForceSpec with the defaults most tests want. */
 export function force(
   id: string,
   hex: number,
@@ -55,10 +52,12 @@ export function force(
   return { id, name: id, side, hex, toe, directive: side === PLAYER ? 'player' : 'static', rallyHex: hex, ...extra };
 }
 
+/** A TOE row: rifles, SMG, LMG, HMG, marksmanship. */
 export function toe(rifles: number, smg = 0, lmg = 0, hmg = 0, marksmanship = 50): ForceSpec['toe'] {
   return { rifles, smg, lmg, hmg, marksmanship };
 }
 
+/** Build a small scenario from a spec, with sane defaults for everything unnamed. */
 export function tinyScenario(spec: TinySpec): Scenario {
   const rows = spec.rows ?? ['...', '...', '...'];
   const tickS = spec.tickS ?? 60;
@@ -78,6 +77,7 @@ export function tinyScenario(spec: TinySpec): Scenario {
   };
 }
 
+/** Advance a built world `ticks` steps with the scheduled orders. */
 export function run(w: World, ticks: number, ordersAt: Map<number, OrderInput[]> = new Map()): World {
   for (let i = 0; i < ticks && !w.over; i++) {
     const batch = ordersAt.get(w.tick) ?? [];
@@ -98,19 +98,17 @@ export function checksumSeries(s: Scenario, ticks: number, ordersAt: Map<number,
   return out;
 }
 
+/** Every event of one kind. */
 export function eventsOf(w: World, kind: SimEvent['kind']): SimEvent[] {
   return w.events.filter((e) => e.kind === kind);
 }
 
+/** The first event of one kind, or undefined. */
 export function firstEvent(w: World, kind: SimEvent['kind']): SimEvent | undefined {
   return w.events.find((e) => e.kind === kind);
 }
 
-/**
- * A company ordered through the hex a German platoon holds (a row of four hexes,
- * the platoon in hex 1), run until the company has walked into hex 1 and been
- * stopped by the contact. Its route still leads on to hexes 2 and 3.
- */
+/** A company ordered through a held hex, run until contact stops it on the hex boundary; its route still leads on. */
 export function walksIntoContact(tickS = 60, rows = ['....']): World {
   const w = buildWorld(tinyScenario({ rows, tickS, durationS: 2 * 3600, forces: [force('a', 0, COMPANY), force('g', 1, toe(30), 1, { rallyHex: 1 })] }));
   step(w, [{ eid: 0, kind: 'move', route: [0, 1, 2, 3] }]);

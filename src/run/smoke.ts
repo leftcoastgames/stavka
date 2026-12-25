@@ -1,6 +1,7 @@
 /**
- * Quick smoke run of the Village scenario with the opening orders only.
- * Prints a compact timeline so engine changes can be eyeballed before the tests run.
+ * Quick smoke run of the Village scenario with the opening orders only: prints a compact timeline
+ * of fresh events and hourly situation rows so engine changes can be eyeballed before the tests
+ * run. Not a test — a look.
  */
 import { buildWorld, step, situationRows, sideLosses, checksum, findClusters } from '../core/index.ts';
 import { OPENING_ORDERS, villageScenario, ELEMENT_IDS } from '../scenarios/village.ts';
@@ -24,11 +25,13 @@ for (let t = 0; t < ticks && !w.over; t++) {
   lastKinds = text;
   if (t % 60 === 59 && !w.over) printHourly();
 }
+/** A clock as "h m". */
 function fmt(c: number): string {
   const h = Math.floor(c / 3600);
   const m = Math.floor((c % 3600) / 60);
   return `${h}h${String(m).padStart(2, '0')}`;
 }
+/** The hourly situation line: clusters, hold time, one row per element. */
 function printHourly(): void {
   console.log(`  -- ${fmt(w.clock)} clusters=${JSON.stringify(findClusters(w))} hold=${Math.floor(w.holdX / 60)}min`);
   for (const r of situationRows(w)) {
@@ -41,6 +44,7 @@ function printHourly(): void {
 console.log('over', w.over, 'winner', w.winner, 'clock', fmt(w.clock), 'checksum', checksum(w));
 console.log('RKKA losses', sideLosses(w, 0), 'German losses', sideLosses(w, 1));
 console.log('events', w.events.length, Object.fromEntries(Object.entries(countKinds()).sort()));
+/** Event counts by kind, for the closing summary. */
 function countKinds(): Record<string, number> {
   const m: Record<string, number> = {};
   for (const e of w.events) m[e.kind] = (m[e.kind] ?? 0) + 1;

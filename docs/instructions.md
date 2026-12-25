@@ -2,7 +2,7 @@
 
 class: production game
 
-gates: tests on, map stub(#1), comments stub(#1), a11y stub(#2), credits stub(#3)
+gates: tests on, map on, comments on, a11y stub(#2), credits stub(#3)
 
 **stavka is a human-directed project. The human owner leads and reviews;
 the AI agent (Cline, in VS Code) implements. These rules are
@@ -44,10 +44,12 @@ wrong — surface the conflict, never guess.
 announcements. The manifest (AGENTS.md §3):
 
 - **tests on** — `npm test`: `node --test` over `tests/`, 235 tests.
-- **map stub(#1)**, **comments stub(#1)** — the imported payload predates
-  the comment law. Issue #1 migrates the docstrings, vendors
-  `scripts/projectmap.ts`, generates `docs/PROJECT_MAP.md`, and flips
-  both gates on.
+- **map on** — `npm run map`: `scripts/projectmap.ts` (vendored from
+  standards, byte-identical) audits every docstring in `src/` and writes
+  `docs/PROJECT_MAP.md`; any violation fails the gate and no map is written.
+- **comments on** — the same docstring audit inside `check`, plus the fleet's
+  `comment_lint.py` over every tracked script in CI (the standards-check
+  workflow).
 - **a11y stub(#2)** — the engine is headless; no player surface exists.
 - **credits stub(#3)** — no shipped assets yet (the symbol drawings are
   documented in `LICENSE.ASSETS`).

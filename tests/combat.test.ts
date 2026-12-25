@@ -1,11 +1,7 @@
 /**
- * The combat factory (A2, A4, A5, A6, A11, A14), calibrated between the Dupuy
- * brackets: a same-hex duel costs each side about 2 % of strength per contact hour,
- * suppression settles where fire and recovery balance, and an assault only carries
- * a hex once the defence is driven past the tipping point.
- *
- * Numbers quoted in assertions were measured with these seeds (see README,
- * "calibration") and are given a tolerance so a seed stays representative.
+ * The combat factory (A2, A4–A6, A11, A14), calibrated between the Dupuy brackets: a same-hex duel costs each
+ * side about 2 % of strength per contact hour, suppression settles where fire and recovery balance, and an assault
+ * carries a hex only once the defence passes the tipping point. Quoted numbers were measured with these seeds, with tolerances.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -77,9 +73,7 @@ function pin(e: Element): void {
   e.suppressionX1E6 = present(e) * FX;
 }
 
-/** Analytic expectation of this step's losses from the state before the step:
- *  every enemy's reference rate × its labour quality × marksmanship, shared over
- *  its targets by men, divided by the target's own resistance. */
+/** The analytic expectation of this step's losses from the pre-step state: reference rate × quality × aim over targets, divided by resistance. */
 function expectedLosses(w: World, dt: number): number[] {
   return w.elements.map((e) => {
     let targets = 0;

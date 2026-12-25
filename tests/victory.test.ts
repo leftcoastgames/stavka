@@ -1,8 +1,7 @@
 /**
- * Victory (A12): occupy every objective hex for N consecutive turns.
- *
- * Held means at least one element of the victorious side in the hex and none of
- * the other side. Without objective hexes a scenario can only end by time.
+ * Victory (A12): occupy every objective hex for N consecutive turns — held means at least
+ * one element of the winning side in the hex and none of the other side; without objectives
+ * a scenario can only end by time.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,6 +14,7 @@ const H = 3600;
 const SEC_PER_HEX = HEX_STEP_MM / (INF_MARCH_MM_PER_H / 3600);
 const MOVE = (route: number[]): OrderInput => ({ eid: 0, kind: 'move', route });
 
+/** Build, apply the opening orders, run to the end. */
 function play(s: Scenario, orders: OrderInput[] = []): World {
   const w = buildWorld(s);
   step(w, orders);
@@ -22,6 +22,7 @@ function play(s: Scenario, orders: OrderInput[] = []): World {
   return w;
 }
 
+/** The clock of the single Victory event, or -1. */
 function victoryClock(w: World): number {
   const v = w.events.filter((e) => e.kind === 'Victory');
   return v.length === 1 ? v[0].clock : -1;

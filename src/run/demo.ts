@@ -1,14 +1,7 @@
 /**
- * Headless demo runner.
- *
- *   node src/run/demo.ts
- *
- * Runs "The Village" with the scripted commander, then proves the definition of
- * done for M0 (spec §16):
- *   1. two runs from the same seed give the same checksum series (one of them in
- *      a separate process),
- *   2. replaying the recorded order log reproduces the run bit-for-bit,
- * and writes the staff report, order log, event log and checksums to out/.
+ * Headless demo runner (`node src/run/demo.ts`): fights "The Village" with the scripted commander and
+ * proves the definition of done — same-seed runs identical in-process and in a separate process, replay
+ * from the order log alone identical — then writes report, order log, events and checksums to out/.
  */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -25,6 +18,7 @@ import { calibrationDump } from './calibration.ts';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, '..', '..', 'out');
 
+/** Fight the demo, prove determinism and replay, write the outputs; the console summary prints the verdicts. */
 function main(): void {
   const scenario = villageScenario();
 
@@ -56,24 +50,22 @@ function main(): void {
   writeFileSync(join(OUT, 'village-orders.json'), JSON.stringify({ scenarioId: scenario.id, seed: scenario.seed, tickS: scenario.time.baseTickS, orders: a.orders }, null, 2));
   const events: SimEvent[] = a.w.events;
   writeFileSync(join(OUT, 'village-events.json'), JSON.stringify({ scenarioId: scenario.id, seed: scenario.seed, events }));
-  writeFileSync(
-    join(OUT, 'village-checksums.json'),
-    JSON.stringify(
-      {
-        scenarioId: scenario.id,
-        seed: scenario.seed,
-        tickS: scenario.time.baseTickS,
-        runA: a.series,
-        runB_identical: deterministicInProcess,
-        separateProcess_final: childFinal,
-        separateProcess_identical: deterministicCrossProcess,
-        replayFromOrderLog_identical: replayIdentical,
-        replaySeries: replayed,
-      },
-      null,
-      2,
-    ),
+  const checksumsPayload = JSON.stringify(
+    {
+      scenarioId: scenario.id,
+      seed: scenario.seed,
+      tickS: scenario.time.baseTickS,
+      runA: a.series,
+      runB_identical: deterministicInProcess,
+      separateProcess_final: childFinal,
+      separateProcess_identical: deterministicCrossProcess,
+      replayFromOrderLog_identical: replayIdentical,
+      replaySeries: replayed,
+    },
+    null,
+    2,
   );
+  writeFileSync(join(OUT, 'village-checksums.json'), checksumsPayload);
   const cal = calibrationDump();
   writeFileSync(join(OUT, 'calibration.json'), JSON.stringify(cal, null, 2));
 

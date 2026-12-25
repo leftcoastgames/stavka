@@ -1,23 +1,7 @@
 /**
- * The Wehrmacht's orders. The Wehrmacht is never playable (spec §4): its orders are
- * scenario data, `enemyPlan`, and the reducer applies them when they fall due. That
- * keeps a replay free of policies for either side: the order log carries the player's
- * orders and the scenario carries the enemy's.
- *
- * A step fires at the first sub-step at which
- *   - its clock has come (`atClockS`), and
- *   - a player unit stands in one of the hexes it watches (`whenPlayerIn`), and
- *   - its unit can take the order: it is on the map, and for a move or a retreat not
- *     combat-ineffective.
- * Until then the step waits; each step fires once.
- *
- * A move names a destination (`to`), with optional waypoints (`via`); the route is the
- * shortest passable path from where the unit stands when the step fires, so a unit that
- * was pushed back still heads for its objective. A unit marches into a hex the player
- * holds like any other: it closes on the contact. A retreat is the same path walked as
- * an ordered fighting withdrawal (posture 'retreat', the fightingRetreat doctrine): the
- * unit leaves each hex fighting, and the validation has made sure its force is trained
- * in the doctrine.
+ * The Wehrmacht's orders (spec §4) are scenario data (`enemyPlan`), never a policy:
+ * each step fires once at the first sub-step where its clock has come, a watched
+ * hex holds a player unit and the unit can take it; moves route via the shortest path.
  */
 import type { Element, EnemyStep, World } from './types.ts';
 import { PLAYER, isExit } from './types.ts';
@@ -65,6 +49,7 @@ export function enemyPhase(w: World, now: number = w.clock): void {
   }
 }
 
+/** Fire one enemy step: a hold resets the route; a move/retreat routes to `to` through `via` and announces the order. */
 function applyStep(w: World, e: Element, st: EnemyStep, k: number, now: number): void {
   if (st.kind === 'hold') {
     e.route = [];

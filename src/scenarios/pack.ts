@@ -1,19 +1,12 @@
 /**
- * The scenario pack (SCENARIOS.md). Twelve infantry-only battles built to tease
- * the engine out of its clean 1-v-1-on-even-ground comfort zone: narrow fronts
- * with reserves that cannot reach the fight, mid-battle reinforcements, surrounded
- * units, pursuits off the map, terrain that shapes the battle, a scripted enemy
- * that counterattacks and delays — and the doctrine experiment, a fighting retreat
- * told at five levels of combat effectiveness.
- *
- * Every scenario is data only (spec §4): map, forces, scripted Wehrmacht plan,
- * victory kind. The player's side is run by a commander policy (run/commander.ts);
- * the whole battle replays from its order log alone.
- *
- * Legend shared by all maps here:
- *   . open   r road   f forest   v village   s stream   b bridge
- *   h hill   t trench   m marsh   w ford (a wadeable stream)   g ravine
+ * The scenario pack (SCENARIOS.md): twelve infantry-only battles built to tease the engine out of its clean 1-v-1 comfort —
+ * narrow fronts with unreachable reserves, mid-battle reinforcements, pockets, pursuits off the map, shaping terrain, a
+ * scripted enemy that counterattacks and delays — plus the doctrine experiment. Every scenario is data only (spec §4) and replays from the order log alone.
  */
+
+// Legend shared by all maps here:
+//   . open   r road   f forest   v village   s stream   b bridge
+//   h hill   t trench   m marsh   w ford (a wadeable stream)   g ravine
 import type { Scenario } from '../core/types.ts';
 import { idiv } from '../core/int.ts';
 
@@ -38,6 +31,7 @@ const GER_ZUG = { rifles: 26, smg: 4, lmg: 2, hmg: 0, marksmanship: 55 };
 const GER_ZUG_STRONG = { rifles: 32, smg: 6, lmg: 3, hmg: 0, marksmanship: 55 };
 const HQ_TOE = { rifles: 18, smg: 10, lmg: 0, hmg: 0, marksmanship: 50 };
 
+/** Fill a scenario's defaults: the map from its legend rows, cadence from the tick, order edges west and east. */
 function scenario(s: Omit<Scenario, 'aggregation' | 'cadence' | 'orderEdge' | 'hexEdgeMm' | 'map' | 'legend'> & {
   rows: string[];
   cadence?: Scenario['cadence'];
@@ -62,6 +56,7 @@ function scenario(s: Omit<Scenario, 'aggregation' | 'cadence' | 'orderEdge' | 'h
 export const PACK: Scenario[] = [
   // 1 — The Causeway: a narrow front. Two companies cannot swing wide (marsh both
   // sides), and with hex capacity on, the reserve cannot pile into the fight either.
+  /** A narrow causeway between marsh: no swinging wide, and hex capacity keeps the reserve out of the fight. */
   scenario({
     id: 'causeway',
     title: 'The Causeway — a narrow front, reserves that cannot reach',
@@ -84,6 +79,7 @@ export const PACK: Scenario[] = [
   }),
   // 2 — The Relief March: reinforcements arriving mid-battle. The first company
   // must hold between two villages until the second marches on at H+2.
+  /** Hold between two villages until the reinforcements march on at H+2. */
   scenario({
     id: 'relief',
     title: 'The Relief March — reinforcements arrive mid-battle',
@@ -101,6 +97,7 @@ export const PACK: Scenario[] = [
   // 3 — The Pocket: a surrounded company. One company starts cut off behind the German
   // line with its line of retreat off the east edge; it must fight its way out while
   // the rest of the battalion attacks the rim of the pocket from the west.
+  /** A company cut off behind the line fights its way out east while the battalion attacks the rim from the west. */
   scenario({
     id: 'pocket',
     title: 'The Pocket — a surrounded company breaks out',
@@ -121,6 +118,7 @@ export const PACK: Scenario[] = [
   // positions on it and a company driving from behind — and the engine will still
   // teach the lesson: a broken unit on its line of retreat gets off the map, and an
   // over-eager assault is what opens the door for it.
+  /** Two broken Züge run for the east edge under a scripted run plan; block them or run them down. */
   scenario({
     id: 'pursuit',
     title: 'The Pursuit — run them down before the map edge',
@@ -142,6 +140,7 @@ export const PACK: Scenario[] = [
   }),
   // 5 — The Hill: one hex of high ground rates the march at 80% but protects at
   // 1250. Two attacks: the direct one over the hill, the wide one around it.
+  /** High ground that slows the attacker (80 % march) and protects the holder (1250): over the hill or around it. */
   scenario({
     id: 'hill',
     title: 'The Hill — high ground that slows the attacker and protects the holder',
@@ -158,6 +157,7 @@ export const PACK: Scenario[] = [
   // 6 — The Dug-in Line: a trench hex (1700 resistance, 70% march) held by one
   // strong platoon; three companies must crack it frontally — no way around (streams
   // flank the approach, but the west edge is open ground so order runners get in).
+  /** A frontal attack on a trench hex (1700 resistance) held by a strong platoon — no way around. */
   scenario({
     id: 'dug-in',
     title: 'The Dug-in Line — a frontal attack on a trench',
@@ -176,6 +176,7 @@ export const PACK: Scenario[] = [
   // gives ground hex by hex, fighting as it goes; the player must take three hexes
   // against a withdrawing enemy — each one costs a fight at the line of contact.
   // The map is two rows so order runners can reach the units around the contact.
+  /** A doctrined enemy gives ground hex by hex, fighting; taking each hex costs a fight at the line of contact. */
   scenario({
     id: 'delay',
     title: 'The Delaying Action — an enemy that retreats fighting (doctrine)',
@@ -198,6 +199,7 @@ export const PACK: Scenario[] = [
   }),
   // 8 — The Counterattack: the enemy plan counterattacks the objective once the
   // player takes it. Holding against a riposte is a different skill from taking.
+  /** The objective is not won when it is taken: a reserve ripostes once the player holds it. */
   scenario({
     id: 'counterattack',
     title: 'The Counterattack — the objective is not won when it is taken',
@@ -216,6 +218,7 @@ export const PACK: Scenario[] = [
   // 9 — The Stream: a water line with one bridge and one ford. The crossing hexes
   // are chokepoints; the enemy holds the far bank. The map's flanks are open ground,
   // so the stream is a delay, not a wall — and the runners have a road in.
+  /** A water line with one bridge and one ford — chokepoints against a defender on the far bank. */
   scenario({
     id: 'stream',
     title: 'The Stream — one bridge, one ford, a defender on the far bank',
@@ -232,6 +235,7 @@ export const PACK: Scenario[] = [
   }),
   // 10 — The Ravine: a map split by an uncrossable gully except at one neck. The
   // direct route is a defile; the long way around the map edge is open.
+  /** A gully splits the map: one neck, or the long way around. */
   scenario({
     id: 'ravine',
     title: 'The Ravine — one crossing of the gully',
@@ -247,6 +251,7 @@ export const PACK: Scenario[] = [
   }),
   // 11 — The Forest Approach: slow going (60% march, 1150 resistance) with the
   // enemy tucked deep. Both sides get cover; the fight is long.
+  /** Slow going (60 % march) with cover for everyone and the enemy tucked deep — the fight is long. */
   scenario({
     id: 'forest',
     title: 'The Forest Approach — slow going, cover for everyone',
@@ -263,6 +268,7 @@ export const PACK: Scenario[] = [
   // 12 — The Breakout: the mirror of the pursuit. The player's one company starts
   // mid-map with its line of retreat off the east edge (exitUnits victory) while two
   // German platoons close in from the flanks. It must punch through or die.
+  /** The pursuit mirrored: one company must punch through two closing platoons and leave the map alive. */
   scenario({
     id: 'breakout',
     title: 'The Breakout — get one company off the map, alive',
@@ -290,6 +296,7 @@ export const PACK: Scenario[] = [
  */
 export const RETREAT_LEVELS = [0, 22, 44, 66, 88] as const;
 
+/** The doctrine experiment's scenario: a probe company whose suppression the runner pins to the level before the retreat order lands. */
 export function retreatExperimentScenario(suppressedMen: number): Scenario {
   return scenario({
     id: `fighting-retreat-${suppressedMen}`,

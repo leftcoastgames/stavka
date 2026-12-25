@@ -1,8 +1,7 @@
 /**
- * World checksum (spec §12). Two independent 32-bit FNV-style passes over the
+ * World checksum (spec §12): two independent 32-bit FNV-style passes over the
  * persistent state in a fixed order (element ids ascending, soldiers by index),
- * so a checksum computed on one machine must equal one computed on another for
- * the same seed and the same order log.
+ * so the same seed and order log give the same checksum on every machine.
  */
 import type { World } from './types.ts';
 import { idiv } from './int.ts';
@@ -11,6 +10,7 @@ const FNV = 16777619;
 const POSTURE_CODE: Record<string, number> = { hold: 0, move: 1, yield: 2, ineffective: 3, retreat: 4 };
 const MORALE_CODE: Record<string, number> = { nominal: 0, high: 1, low: 2, routing: 3 };
 
+/** One avalanche step of the FNV-style mix. */
 function mix(h: number, v: number): number {
   let x = h ^ (v | 0);
   x = Math.imul(x, FNV);
@@ -20,6 +20,7 @@ function mix(h: number, v: number): number {
   return x >>> 0;
 }
 
+/** One full pass over the persistent world state, seeded; returns the 32-bit hash. */
 function pass(w: World, seed: number): number {
   let h = seed;
   h = mix(h, w.clock);

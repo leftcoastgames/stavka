@@ -1,45 +1,7 @@
 /**
- * The march factory (A1 hexes, A3 any tick). Marching is labour too: a man produces
- * distance with the same labour quality with which he aims, and the heads of an
- * element are one budget that the march shares with combat (factory.ts).
- *
- * The march is resolved like every other process, per hour:
- *
- *   served    heads offered to the march. On foot a man is his own capital: one piece
- *             per head, no crew. Horses, carts and trucks are a later slice.
- *   issued    the march consumes no stock in M0. Calories are a later slice, and a
- *             marching man eats more than a man standing still.
- *   norm      BU-42 4 km (paragraph 816) x the terrain share of the hex being entered;
- *             75 % of the BU-42 figure alone for a forced withdrawal
- *   per man   norm x load fraction: the distance one labour-hour moves one man under
- *             that weight. M0 gives every man the normative load; weight is a later
- *             slice, and more slows the men.
- *   output    served x per man x labour quality         man-millimetres per hour
- *   advance   output / heads carried: the march work carries the whole element
- *
- * Position is a hex index. The output feeds a ledger in millimetres that is time-exact
- * for any tick size (A3): the distance covered on a leg is
- *
- *     progress = banked + floor(v * (clock - legStartClock) / 3600)
- *
- * `banked` is frozen whenever the speed changes (a new order, contact, suppression,
- * the labour split), so a different tick size never changes how far a unit has
- * travelled at a given clock. A hex is entered when progress reaches the
- * centre-to-centre distance. Only integers are stored (A10): speeds are whole mm/h,
- * distances whole mm.
- *
- * In contact (A2) a hex still held by the enemy cannot be crossed: it changes hands
- * when one side leaves or breaks. An element that is not holding closes up to the
- * line of contact, `contactLineMm()` into the hex, with part of its heads; there the
- * march is blocked and all heads fight until the enemy is gone.
- *
- * Two things a scenario can add (scenario data, so the rules can be tested before they
- * are adopted; see SCENARIOS.md):
- *
- *   leaving the field   a route that ends in an off-map exit walks half a hex to the
- *                       map edge and the element is gone, with the men it still has
- *   hex capacity        men of one side a hex may hold; a unit that would overfill it
- *                       parks at the boundary, so a column forms behind the front
+ * The march factory (A1, A3): marching is labour — the heads are one budget shared with combat, the norm is BU-42
+ * 4 km/h × the terrain share of the hex entered (75 % flat for a forced withdrawal), and the output feeds a millimetre
+ * ledger that is time-exact for any tick; in contact a held hex cannot be crossed — an assault closes to the line of contact and fights.
  */
 import type { Element, World } from './types.ts';
 import { isExit } from './types.ts';
@@ -56,32 +18,19 @@ export interface Mover {
   legSpeedMmPerH: number;
 }
 
-/**
- * The norm of the march into `hex`, mm per labour-hour at the normative load and full
- * quality: the BU-42 figure times the terrain share. A forced withdrawal (A6) is rated
- * against the BU-42 figure alone, 75 % of it whatever the ground, as tuned: the ground
- * share of a withdrawal is an open choice (see README, "The march factory").
- */
+/** The march norm into `hex`, mm per labour-hour: BU-42 × the terrain share; a forced withdrawal is 75 % of BU-42 flat. */
 export function marchNormMmPerH(w: World, hex: number, march: LabourPlan['march']): number {
   if (march === 'withdraw') return idiv(INF_MARCH_MM_PER_H * DESIGN.yieldSpeedPct, 100);
   const pct = DESIGN.terrainSpeedPct[terrainAt(w, hex)] ?? 100;
   return idiv(INF_MARCH_MM_PER_H * pct, 100);
 }
 
-/**
- * Load fraction: the weight an element's men carry as a share of the normative
- * load, X1E6. M0 gives every man the normative load, so it is 1. Weight is a
- * later slice of the march's output per man, and more slows the men: a heavier
- * fraction lowers it, a lighter one raises it.
- */
+/** Carried weight as a share of the normative load, X1E6 — 1 for now; weight is a later slice that slows the men. */
 export function loadFractionX1E6(): number {
   return FX;
 }
 
-/**
- * Speed of an element right now, mm/h: the march factory's output divided by the
- * heads it carries. Zero when the plan gives the march no heads.
- */
+/** Speed right now, mm/h: the march factory's output per hour divided by the heads carried; zero when no heads march. */
 export function marchSpeedMmPerH(w: World, e: Element, plan: LabourPlan): number {
   if (plan.march === 'none' || plan.marchHeads <= 0) return 0;
   if (plan.march === 'withdraw' && !marchable(w, e)) return 0;
@@ -118,17 +67,7 @@ export interface AdvanceOptions {
   canEnter?: (hex: number) => boolean;
 }
 
-/**
- * Advance a mover for dt seconds starting at `startClock` (the reducer passes the
- * start of the current sub-step). `speed` is evaluated once per call (the
- * reducer re-evaluates it every sub-step). After each hex is entered,
- * `onArrive(hex)` runs and may change the mover (e.g. clear its route); if it
- * returns false the mover stops for the rest of this step (contact).
- *
- * A leg ends at `legLengthMm` (a hex step by default). `ceilingMm` caps the banked
- * progress: distance produced beyond it is not kept. With no route left, only the
- * cap still applies: that is an assault closing inside the hex it is in.
- */
+/** Advance a mover dt seconds on the banked ledger; entries fire onArrive; ceilings cap the banked progress (the contact line, a closing assault). */
 export function advanceMover(
   w: World,
   m: Mover,
@@ -170,17 +109,14 @@ export function advanceMover(
   }
 }
 
+/** Zero the leg ledger (a new order, a hold, a yield). */
 export function resetLeg(m: Mover): void {
   m.bankedMm = 0;
   m.legStartClock = 0;
   m.legSpeedMmPerH = 0;
 }
 
-/**
- * Hex capacity (scenario data): would the element, entering `hex`, overfill it for
- * its side? Men of the same side already in the hex are counted; a fleeing unit is
- * never stopped (movementPhase leaves `canEnter` off a withdrawal).
- */
+/** Hex capacity (scenario data): would entering `hex` overfill it for the element's side? A fleeing unit is never stopped. */
 export function hexFull(w: World, e: Element, hex: number): boolean {
   const cap = w.scenario.capacityMen;
   if (cap === undefined) return false;
@@ -204,12 +140,7 @@ function leaveField(w: World, e: Element, exit: number, now: number): void {
   resetLeg(e);
 }
 
-/**
- * Movement phase: every element marches for dt seconds starting at `startClock` with
- * the heads its labour plan gives the march. `plans` is the plan of the current
- * sub-step (factory.ts `labourPhase`), which combat then reads as well; without it
- * the plan is read from the state as it is now.
- */
+/** Movement phase: every element marches dt seconds with the heads its labour plan gives the march; exits leave the field, contact ends the step. */
 export function movementPhase(w: World, dt: number, startClock: number = w.clock, plans?: LabourPlan[]): void {
   const masks = occupancyMasks(w);
   const capped = w.scenario.capacityMen !== undefined;

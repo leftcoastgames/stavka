@@ -1,11 +1,7 @@
 /**
- * Hex grid (A1: hexes). Pointy-top hexes, "odd-r" offset storage: row-major index
- * `index = r * cols + c`; odd rows are shifted half a hex to the east.
- *
- * Neighbours are E, W, NE, NW, SE, SW, so an attacker entering from the west edge
- * advances straight east. All neighbour centres are HEX_STEP_MM apart.
- *
- * Everything here is pure integer arithmetic over an index space; no floating point.
+ * Hex grid (A1): pointy-top hexes in "odd-r" offset storage, row-major index
+ * `index = r * cols + c`, odd rows shifted half a hex east; neighbours are E, W,
+ * NE, NW, SE, SW — all centres HEX_STEP_MM apart. Pure integer arithmetic throughout.
  */
 import { idiv } from './int.ts';
 
@@ -20,24 +16,29 @@ export function grid(w: { cols: number; rows: number }): HexGrid {
   return { cols: w.cols, rows: w.rows, n: w.cols * w.rows };
 }
 
+/** Offset (col,row) to axial cube coordinates. */
 export function offsetToCube(c: number, r: number): [number, number, number] {
   const x = c - ((r - (r & 1)) >> 1);
   const z = r;
   return [x, -x - z, z];
 }
 
+/** Axial cube coordinates back to offset (col,row). */
 export function cubeToOffset(x: number, z: number): [number, number] {
   return [x + ((z - (z & 1)) >> 1), z];
 }
 
+/** The column of a row-major hex index. */
 export function colOf(g: HexGrid, index: number): number {
   return index % g.cols;
 }
 
+/** The row of a row-major hex index. */
 export function rowOf(g: HexGrid, index: number): number {
   return idiv(index - (index % g.cols), g.cols);
 }
 
+/** The row-major index of (col,row). */
 export function indexOf(g: HexGrid, c: number, r: number): number {
   return r * g.cols + c;
 }
@@ -69,12 +70,7 @@ export function neighbors(g: HexGrid, index: number): number[] {
   return out;
 }
 
-/**
- * Breadth-first shortest path from `start` to `goal` (exclusive of start, inclusive
- * of goal). Hexes with passable[i] === 0 are never entered; hexes listed in `avoid`
- * (a Uint8Array of 0/1) are not entered either. Returns null when no path exists.
- * Deterministic: frontier order follows the fixed neighbour order.
- */
+/** Breadth-first shortest path (start exclusive, goal inclusive) honouring passable and avoid; null when none; deterministic order. */
 export function bfsPath(g: HexGrid, start: number, goal: number, passable: Uint8Array, avoid: Uint8Array | null): number[] | null {
   if (start === goal) return [];
   const prev = new Int32Array(g.n).fill(-1);

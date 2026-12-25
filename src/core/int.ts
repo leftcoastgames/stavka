@@ -1,11 +1,7 @@
 /**
- * Integer fixed-point arithmetic (A10). Every non-integer quantity in the world
- * is an integer scaled by FX; this module is the only place the simulation
- * divides.
- *
- * `idiv` truncates toward zero and is exact: the remainder is removed first, so
- * the quotient that follows is an integer and no floating-point rounding can
- * touch it. Division by zero is a programming error and throws.
+ * Integer fixed-point arithmetic (A10): every non-integer quantity in the world
+ * is an integer scaled by FX, and this module is the only place the simulation
+ * divides — `idiv` truncates toward zero, exactly, and dividing by zero throws.
  */
 export const FX = 1_000_000;
 

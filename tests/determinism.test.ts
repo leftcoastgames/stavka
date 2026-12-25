@@ -1,11 +1,7 @@
 /**
- * Determinism and tick adaptability.
- *
- * Spec §12/§16 and A3/A10. The same seed and the same orders must give the same
- * world, in any process; replaying the order log must reproduce the run; the
- * checksum must see every piece of dynamic state; and the tick is scenario
- * data: changing it must not change the battle beyond the resolution the tick
- * itself provides.
+ * Determinism and tick adaptability (spec §12/§16, A3/A10): the same seed and orders give the same world in any
+ * process, the order log replays the run, the checksum sees every dynamic field, and the tick is scenario data —
+ * changing it must not change the battle beyond the tick's own resolution.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,10 +22,12 @@ const COARSE = [60, 120, 300, 600] as const;
 /** Ticks below the sub-step: fire is resolved in shorter pieces, so the draws differ and only the statistics hold. */
 const FINE = [15, 30] as const;
 
+/** The opening orders scheduled at tick 0. */
 function openingAtTick0(): Map<number, OrderInput[]> {
   return new Map([[0, OPENING_ORDERS.map((o) => ({ ...o, route: [...o.route] }))]]);
 }
 
+/** Advance a fresh world `ticks` steps with the scheduled orders. */
 function runTicks(s: Scenario, ticks: number, ordersAt: Map<number, OrderInput[]> = new Map()): World {
   const w = buildWorld(s);
   for (let i = 0; i < ticks && !w.over; i++) {

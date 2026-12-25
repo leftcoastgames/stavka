@@ -1,11 +1,7 @@
 /**
- * Discipline of the simulation sources (A10): integer fixed-point state, no
- * platform-dependent or wall-clock inputs, no hash-map iteration.
- *
- * These are static checks on src/core, src/data and src/scenarios, the code that
- * runs inside the reducer. A raw `/` can leave a fraction in the state, Math.* can
- * round differently across engines and Date/performance would make a run depend on
- * the machine instead of the seed. All division goes through `idiv` in int.ts.
+ * Discipline of the simulation sources (A10), as static checks on src/core, src/data and src/scenarios: integer
+ * fixed-point state, no platform-dependent or wall-clock inputs, no hash-map iteration — a raw `/` can leave a fraction
+ * in the state, Math.* can round differently across engines, and Date/performance would bind a run to the machine, not the seed.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -24,6 +20,7 @@ const ALLOW_HASH_CONTAINERS = new Set(['src/core/driver.ts']);
 /** Math members that are exact on integers. Anything else (random, round, pow, sqrt, ...) is banned. */
 const MATH_OK = new Set(['min', 'max', 'abs', 'imul', 'floor', 'ceil', 'trunc', 'sign']);
 
+/** Every .ts file under a directory, recursively. */
 function tsFiles(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
@@ -98,20 +95,21 @@ interface Violation {
   why: string;
 }
 
+/** The 1-based line number of a character index. */
 function lineOf(code: string, index: number): number {
   let n = 1;
   for (let i = 0; i < index; i++) if (code[i] === '\n') n++;
   return n;
 }
 
-/** A `/` in code that is not division is a regular-expression literal; it would
- *  confuse this scanner, so the simulation sources do not use them. */
+/** A `/` that is not division would open a regex literal; the simulation sources use none — this classifies which `/` is which. */
 function looksLikeRegex(code: string, index: number): boolean {
   let j = index - 1;
   while (j >= 0 && /\s/.test(code[j])) j--;
   return j < 0 || '(:,=![&|?{};'.includes(code[j]) || /\b(return|typeof|case|in|of|do|else)\b$/.test(code.slice(0, j + 1));
 }
 
+/** Scan one simulation source for the banned shapes; returns every violation found. */
 export function scan(file: string, src: string): Violation[] {
   const code = stripCommentsAndStrings(src);
   const out: Violation[] = [];
@@ -154,8 +152,7 @@ export function scan(file: string, src: string): Violation[] {
   return out;
 }
 
-/** Fractional numeric literals: integer state only (A10). The researched table
- *  itself may quote fractional source values; norms.ts turns them into integers. */
+/** Fractional numeric literals: integer state only (A10); the researched table may quote fractions, norms.ts integerises them. */
 function fractionalLiterals(file: string, src: string): Violation[] {
   const code = stripCommentsAndStrings(src);
   const out: Violation[] = [];

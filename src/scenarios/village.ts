@@ -1,22 +1,7 @@
 /**
- * Demo scenario "The Village" (spec §15).
- *
- * A Soviet rifle battalion (three companies and a headquarters, 358 men) enters
- * from the west edge and must take a village held by a reinforced German company
- * (130 men, two heavy machine guns) that holds the three objective hexes.
- * Map 5 x 5 hexes of 250 m (about 2.2 x 2.4 km): open fields, woods in the
- * north-west and south-west, a stream that can only be crossed at the bridge,
- * and the village on the east road.
- *
- * Provenance of the numbers:
- *  - RKKA company weapons (82 rifles incl. 12 DP assistants, 16 PPSh, 12 DP) and
- *    the 110-man strength follow the spec's battalion of 3 x ~110 + HQ; the
- *    16 SMG / 12 LMG figures are ISAEV_COMPANY (secondary).
- *  - German order of battle is a DESIGN PLACEHOLDER: no German TO&E source has
- *    been captured. 130 men = 114 riflemen + 12 LMG crew + 4 HMG crew, split into
- *    three groups. The Maxim ammunition norm stands in for the MG 34.
- *  - Marksmanship 50 for both sides: no sourced national skill difference, so none
- *    is assumed.
+ * Demo scenario "The Village" (spec §15): a Soviet rifle battalion (three companies and an HQ, 358 men) enters from
+ * the west to take a village held by a reinforced German company (130 men, two HMG) across three objective hexes, on a
+ * 5×5 map of 250 m hexes; RKKA figures follow the spec and ISAEV_COMPANY, the German OOB is a declared DESIGN placeholder.
  */
 import type { OrderInput, Scenario } from '../core/types.ts';
 import { PLAYER } from '../core/types.ts';
@@ -52,6 +37,7 @@ const hq = { rifles: 12, smg: 8, lmg: 4, hmg: 0, marksmanship: 50 }; // 28 men
 const germanRifleGroup = { rifles: 38, smg: 0, lmg: 2, hmg: 0, marksmanship: 50 }; // 42 men
 const germanHmgGroup = { rifles: 38, smg: 0, lmg: 2, hmg: 2, marksmanship: 50 }; // 46 men
 
+/** The Village scenario: map, forces, objectives, cadence — spec §15 as implemented. */
 export function villageScenario(): Scenario {
   return {
     id: 'village',

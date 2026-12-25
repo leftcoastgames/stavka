@@ -1,36 +1,7 @@
 /**
- * The field lattice (M1): the continuous terrain substrate.
- *
- * Hexes are a PLAYER AID from M1 on, not resolution architecture. What resolves
- * the battle is this lattice: a square grid of cells finer than a hex, each
- * carrying
- *
- *   · composition  permille weights of the four base materials (open, forest,
- *                  urban, water) — they sum to exactly 1000 per cell
- *   · elevation    decimetres, signed
- *   · damage       permille 0..1000 — battle output (M1.3 writes it)
- *   · trench       fixed capital stock (X1E6; M1.3 calibrates the unit)
- *
- * Damage does not "destroy" terrain — it CONVERTS it (the M1 design decision):
- * a damaged share of each base material becomes its broken counterpart
- * (open -> crater, forest -> blowdown, urban -> rubble), and the broken
- * materials carry their own scalars: rubble covers better than standing
- * buildings (the Stalingrad lesson), blowdown slows movement more than standing
- * forest. The conversion is a pure function of the base painting and the damage
- * scalar, so nothing is stored twice and the checksum sees every dynamic bit
- * (base composition is scenario data, like m0's `terrain` array; damage and
- * trench are state).
- *
- * Scenario data paints the field in two layers: every hex paints its base
- * recipe (the m0 legend, mapped to compositions), then `layers` paint on top —
- * a disc or a strip of material added at a weight, an elevation delta, trench
- * capital. Painting ADDS material and takes the difference proportionally from
- * the other channels, so a plain genuinely turns into a forest, a little at a
- * time, and sums stay exactly 1000.
- *
- * Everything here is integer fixed point (A10): distances compare squared,
- * divisions go through idiv/ceilDiv, and cell assignment (nearest hex centre,
- * ties to the lowest index) is deterministic.
+ * The field lattice (M1): the continuous terrain substrate — hexes are a player aid now. Each cell carries composition
+ * permille of the four base materials (summing exactly 1000), elevation, damage and trench capital; damage CONVERTS base
+ * material into its broken counterpart (rubble covers better than standing urban), and everything is integer fixed point.
  */
 import type { Element, FieldState, LayerPoint, LayerSpec, MaterialId, Scenario, TerrainKind, World } from './types.ts';
 import { BASE_MATERIALS, MATERIALS, isExit } from './types.ts';
@@ -218,11 +189,7 @@ function applyLayer(f: FieldState, layer: LayerSpec, s: Scenario, cx: Int32Array
   }
 }
 
-/**
- * Is the point within width/2 of the segment a-b? Integer only: the classic
- * projection needs a division, so the test is multiplied through by |s|^2 —
- * in METRES, because mm^2 x mm^2 overflows 2^53 on a company-scale map.
- */
+/** Is the point within width/2 of segment a-b? Integer-only projection, multiplied through by |s|² in metres to stay inside 2^53. */
 export function stripWithinM(pxMm: number, pyMm: number, axMm: number, ayMm: number, bxMm: number, byMm: number, widthMm: number): boolean {
   const px = idiv(pxMm, 1000);
   const py = idiv(pyMm, 1000);
@@ -253,12 +220,7 @@ export function stripWithinM(pxMm: number, pyMm: number, axMm: number, ayMm: num
   return d2 <= h2;
 }
 
-/**
- * Paint one cell: ADD weightPermille of the layer's material, taking the
- * difference proportionally from the other channels. Sums stay exactly 1000:
- * the proportional scaling is rounded with idiv and the residual (at most a few
- * permille) goes to the first other channel in fixed order.
- */
+/** Add the layer's material permille, taking the difference proportionally from the other channels; sums stay exactly 1000. */
 export function paintCell(f: FieldState, cell: number, layer: { material: MaterialId; weightPermille: number; elevDmDelta?: number; trenchX1E6?: number }): void {
   const mat = layer.material;
   const ch = f[CHANNEL[mat]] as Int32Array;
@@ -312,8 +274,7 @@ export function cellImpassable(f: FieldState, cell: number): boolean {
   return f.matWater[cell] >= DESIGN.waterImpassablePermille;
 }
 
-/** The effective composition of a cell: base painting with the damaged share of
- *  each base material converted to its broken counterpart. Permille, sums 1000. */
+/** The cell's composition with each base material's damaged share converted to its broken counterpart; permille, sums 1000. */
 export interface EffectiveComposition {
   open: number;
   forest: number;
@@ -324,6 +285,7 @@ export interface EffectiveComposition {
   rubble: number;
 }
 
+/** The cell's effective composition: each base material's damaged share converted to its broken counterpart; permille, sums 1000. */
 export function effectiveComposition(f: FieldState, cell: number): EffectiveComposition {
   const dmg = f.damageX1E3[cell];
   const crater = idiv(f.matOpen[cell] * dmg, 1000);
@@ -340,6 +302,7 @@ export function effectiveComposition(f: FieldState, cell: number): EffectiveComp
   };
 }
 
+/** The DESIGN materials table, typed. */
 function materialTable(): Record<MaterialId, { speedPm: number; coverPm: number; sightPm: number; rangePm: number }> {
   return DESIGN.terrainMaterials as Record<MaterialId, { speedPm: number; coverPm: number; sightPm: number; rangePm: number }>;
 }
@@ -392,13 +355,7 @@ export function fieldRangePermille(f: FieldState, cell: number): number {
   );
 }
 
-/**
- * An element's position in mm, derived from the m0 march machinery it still
- * runs: its hex centre interpolated toward the next route hex by banked
- * progress (a route leg is one HEX_STEP; an off-map exit half of one, the m0
- * contact line). M1.1 makes position primary state; until then this is what
- * reports and the future renderer read.
- */
+/** The element's position in mm: hex centre interpolated toward the next route hex by banked progress (an exit leg is half a step). */
 export function elementXyMm(w: World, e: Element): [number, number] {
   const g = grid(w);
   const [x0, y0] = centerMm(g, e.hex, HEX_STEP_MM, w.scenario.hexEdgeMm);

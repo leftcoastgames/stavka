@@ -1,35 +1,7 @@
 /**
- * Morale as a social contagion (morale-research-dossier.md).
- *
- * Every element is NOMINAL by default: not happy (there is a war on), not debilitated.
- * Three states overlay that, each with a labour-quality multiplier and a half-life:
- *
- *   high    +15 % quality   half-life 60 min   the residue of a won fight
- *   low     −25 % quality   half-life 180 min  the residue of a lost one
- *   routing   0  quality    half-life 10 min   out of control, running from the
- *                                             nearest threat toward the nearest
- *                                             safe ground; surrenders if overrun
- *
- * States spawn from material conditions, never at random without cause. Today the
- * conditions are the ones the research could ground: contact and cumulative losses
- * (RAND MG191's intensity table, Dupuy's 40 % breakpoint), losing or winning the
- * engagement in the hex, and flank support — a friendly unit in an adjacent hex is
- * the Shils-Janowitz primary group standing next door. Rations, rotation, mail and
- * the propaganda factory are later spawners; their hooks are the same hazard table.
- *
- * The states spread as COMPLEX contagion (Granovetter's thresholds, Centola-Macy's
- * reinforcement): a small per-minute chance per affected adjacent friendly unit,
- * scaled by the receiver's own conditions — an isolated, bleeding unit catches a
- * rout from its neighbour; a fresh, supported one does not (Quarantelli's
- * spectators never catch panic).
- *
- * Routing replaces the old threshold-yield: a routing element leaves its hex at
- * flight speed toward its own ground, fires with nobody, and takes no orders. It
- * recovers control when the state decays (Order 227: 93 % of the men its blocking
- * detachments detained went straight back to their units) — not when suppression
- * crosses back below some line. A routing element with no enemy-free adjacent hex
- * and no open map edge does not rout at all (Quarantelli: panic needs a hope of
- * escape); it stands and fights until it is overrun, and then it surrenders.
+ * Morale as a social contagion (the research dossier): three states overlay the nominal
+ * default — high (+15 % quality, 60-min half-life), low (−25 %, 180 min), routing (nobody fires,
+ * 10 min) — spawned by material conditions, spread between adjacent friendlies, decayed by half-life; a unit with no way out never routs.
  */
 import type { Element, MoraleState, World } from './types.ts';
 import { FX, idiv } from './int.ts';
@@ -49,19 +21,13 @@ export function isMoraleActive(e: Element): boolean {
   return e.morale !== 'nominal';
 }
 
-/** The strength an element's morale state multiplies or cuts. Used by the labour
- *  quality functions in world.ts, which this must not import (cycle). */
+/** The labour-quality multiplier of a morale state, permille (the interface doc above names the states). */
 export function moraleQualityOf(e: Element): number {
   const q = idiv(moraleQualityPermille(e.morale), 1000);
   return q;
 }
 
-/**
- * The morale phase, once per combat sub-step (dt = sub-step seconds). Order:
- * decay, then spawn from material conditions, then contagion. Draws come after
- * every deterministic computation, so the same seed gives the same battle at any
- * tick (A3) — the phase sees whole minutes only, like recovery.
- */
+/** The morale phase per sub-step: decay, then spawn from conditions, then contagion; whole minutes only, draws after the deterministic work. */
 export function moralePhase(w: World, dt: number, now: number = w.clock): void {
   if (dt <= 0) return;
   for (const e of w.elements) decayMorale(w, e, dt, now);
@@ -69,8 +35,7 @@ export function moralePhase(w: World, dt: number, now: number = w.clock): void {
   contagion(w, dt, now);
 }
 
-/** Half-life decay of the state timer. Elapsed seconds accumulate, whole minutes
- *  are applied, like recoveryPhase: the same decay whatever the tick (A3). */
+/** Half-life decay of the state timer in whole minutes — the same decay whatever the tick (A3). */
 export function decayMorale(w: World, e: Element, dt: number, now: number): void {
   if (e.morale === 'nominal') return;
   e.moraleAccS += dt;
@@ -102,10 +67,9 @@ export function decayMorale(w: World, e: Element, dt: number, now: number): void
   }
 }
 
-/** 2^(-1/halfLife) as an integer X1E6. The selected half-lives (10, 60, 180 min)
- *  are carried as exact integers computed once by hand: 933033, 988514, 996169.
- *  Anything else a scenario tunes to is rounded the same way, by the same rule. */
+/** 2^(-1/halfLife) as X1E6; the known half-lives are hand-computed integers, others round once and stick. */
 const KNOWN_SURVIVAL: Record<number, number> = { 10: 933_033, 60: 988_514, 180: 996_169 };
+/** 2^(-1/halfLife) as X1E6; the known half-lives are hand-computed integers, others round once and stick. */
 function minuteSurvivalX1E6(halfLifeMin: number): number {
   if (KNOWN_SURVIVAL[halfLifeMin] !== undefined) return KNOWN_SURVIVAL[halfLifeMin];
   // not in the table: round 2^(-1/h) once, deterministically, and keep it
@@ -114,8 +78,7 @@ function minuteSurvivalX1E6(halfLifeMin: number): number {
   return v;
 }
 
-/** Integer path to round(2^(-1/h) * 1e6) without / or Math.pow in the hot code:
- *  the exponent is small, so square-and-multiply on fixed-point X1E3 suffices. */
+/** Integer path to round(2^(-1/h)·10^6) — a three-term series, no / or Math.pow in the hot code. */
 function roundHalfStep(h: number): number {
   // 2^(-1000/h) in thousandths, then squared up: h is minutes, 1..10000
   // x = 2^(-1/h); ln2/h computed as 693147/h in X1E6, then exp via 8 squarings
@@ -130,8 +93,7 @@ function roundHalfStep(h: number): number {
   return idiv(e1E9, 1000); // back to X1E6
 }
 
-/** Set a morale state, with its charge at full. Returns false if the state cannot
- *  be entered (routing needs a way out). */
+/** Set a state at full charge; routing needs an escape route, else it is refused. */
 export function setMorale(w: World, e: Element, state: MoraleState, now: number, cause: string): boolean {
   if (state === 'routing') {
     const masks = occupancyMasks(w);
@@ -147,9 +109,7 @@ export function setMorale(w: World, e: Element, state: MoraleState, now: number,
   return true;
 }
 
-/** Routing: out of control, running toward its own ground. The hex is given up at
- *  flight speed through the same yield machinery (posture 'yield', one hex toward
- *  the rally point), orders are refused, nobody fires. */
+/** Enter the rout: ineffective and out of control, the hex given up at flight speed via the yield machinery. */
 function startRouting(w: World, e: Element, now: number, cause: string): void {
   const from = e.morale;
   e.morale = 'routing';
@@ -163,11 +123,7 @@ function startRouting(w: World, e: Element, now: number, cause: string): void {
   emit(w, { clock: now, kind: 'Rout', eid: e.id, hex: e.hex, to: target ?? e.hex });
 }
 
-/**
- * Spawning from material conditions. Evaluated per whole minute of the sub-step,
- * for every element in enemy contact (the state of the fight is where the
- * research points), plus the win/lose events of the last sub-step.
- */
+/** Per-minute hazards for units in contact: rout past the loss breakpoint, low after a lost engagement, high after a won one. */
 function spawnFromConditions(w: World, dt: number, now: number): void {
   const minutes = Math.max(1, idiv(dt, 60));
   const masks = occupancyMasks(w);
@@ -211,8 +167,7 @@ function spawnFromConditions(w: World, dt: number, now: number): void {
   }
 }
 
-/** An engagement in the element's own hex ended with a friendly element yielding
- *  or breaking in the last minute — the element was in that fight and lost it. */
+/** A friendly element in this hex yielded or broke within the last minute — this element lost its fight. */
 function lostFightRecently(w: World, e: Element, now: number): boolean {
   return w.events.some(
     (ev) =>
@@ -225,22 +180,14 @@ function lostFightRecently(w: World, e: Element, now: number): boolean {
   );
 }
 
-/** An engagement in the element's hex just ended and the element still stands
- *  there: the enemy has gone (that is what ended it), so its side won the fight.
- *  The EngagementEnd marker is the engine's own word for it — no second-guessing
- *  windows of withdrawal events that may have fired minutes earlier. */
+/** The engagement in this hex just ended and the element still stands there — the enemy left, so its side won. */
 function wonFightRecently(w: World, e: Element, now: number): boolean {
   return w.events.some(
     (ev) => ev.clock > now - 60 && ev.kind === 'EngagementEnd' && ev.hex === e.hex,
   );
 }
 
-/**
- * Contagion: for every nominal element, the per-minute chance of catching a state
- * from each affected adjacent friendly unit, scaled by the receiver's own
- * conditions — isolation multiplies, flank support divides. Routing spreads only
- * its panic; high and low spread their own states.
- */
+/** Per-minute chance a nominal element catches a state from each affected adjacent friendly, scaled by its own condition. */
 function contagion(w: World, dt: number, now: number): void {
   const minutes = Math.max(1, idiv(dt, 60));
   const g = grid(w);
@@ -290,11 +237,7 @@ function contagion(w: World, dt: number, now: number): void {
   }
 }
 
-/**
- * Surrender: a routing element that is overrun — an enemy element fully enters its
- * hex — and still has no way out (no enemy-free adjacent hex, no open map edge)
- * is captured. POWs are pinned for M0: captured = destroyed, minus the men.
- */
+/** Surrender: a routing element overrun in its hex with no way out is captured — POWs are pinned, captured = destroyed minus the men. */
 export function checkSurrender(w: World, now: number = w.clock): void {
   const masks = occupancyMasks(w);
   for (const e of w.elements) {

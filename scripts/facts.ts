@@ -1,5 +1,8 @@
-// Facts the m0 README quotes, derived from the engine's own constants (never typed by hand).
-// Run from the project folder:  npm run facts
+/**
+ * Facts the engine doc quotes, derived from the engine's own constants and a live run
+ * (never typed by hand); writes out/facts.json.
+ * Run from the repo root: npm run facts.
+ */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import { buildWorld, contactLineMm, elementSpeedMmPerH, idiv, occupancyMasks, present, step } from '../src/core/index.ts';
@@ -24,7 +27,7 @@ import {
 import { villageScenario } from '../src/scenarios/village.ts';
 import { runWithPolicy } from '../src/run/harness.ts';
 import { commanderIntent } from '../src/run/script.ts';
-import { COMPANY, force, tinyScenario } from '../test/helpers.ts';
+import { COMPANY, force, tinyScenario } from '../tests/helpers.ts';
 
 const r = (x: number, d: number): number => Number(x.toFixed(d));
 const out: Record<string, unknown> = {};

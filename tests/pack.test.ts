@@ -1,8 +1,7 @@
 /**
- * The scenario pack under test: every scenario validates, runs deterministically,
- * replays from its order log, survives the 120 s tick, and shows the behaviour it
- * was built to tease out (the assertion is on the mechanism, not the exact course
- * of the battle: outcomes may shift with the tuning, mechanics may not).
+ * The scenario pack under test: every scenario validates, runs deterministically, replays from its
+ * order log, survives the 120 s tick, and shows the behaviour it was built to tease out — asserted on
+ * the mechanism, not the exact course of the battle: outcomes may shift with the tuning, mechanics may not.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,15 +11,18 @@ import { PACK, RETREAT_LEVELS, VILLAGE_COMPANION, retreatExperimentScenario } fr
 import { commanderOrders, intentOf } from '../src/run/commander.ts';
 import { replaySeries, runWithPolicy, sameSeries } from '../src/run/harness.ts';
 
+/** Run one scenario under its intent's policy. */
 function run(s: Scenario) {
   const policy = intentOf(s);
   return { policy, run: runWithPolicy(s, (w) => commanderOrders(w, policy)) };
 }
 
+/** Total casualties one side suffered. */
 function losses(w: ReturnType<typeof runWithPolicy>['w'], side: number): number {
   return w.elements.filter((e) => e.side === side).reduce((a, e) => a + e.casualtyCount, 0);
 }
 
+/** Every event of one kind. */
 function events(w: ReturnType<typeof runWithPolicy>['w'], kind: string) {
   return w.events.filter((e) => e.kind === kind);
 }

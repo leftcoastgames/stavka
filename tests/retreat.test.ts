@@ -1,10 +1,7 @@
 /**
- * The ordered fighting retreat (the fightingRetreat doctrine). The labour split of
- * a closing assault run in reverse: an element told to retreat that is in contact
- * marches out with retreatMarchPct of its heads while the rest keep firing, so it
- * leaves the hex fighting instead of holding until broken and fleeing with nobody
- * firing (A6). These tests pin the rule and then walk the effectiveness ladder
- * the doctrine exists for: the same order at 0, 20, 40, 60 and 80 % suppressed.
+ * The ordered fighting retreat (the fightingRetreat doctrine): the closing labour split run in reverse — an
+ * element told to retreat in contact marches out with retreatMarchPct of its heads while the rest keep firing,
+ * so it leaves the hex fighting instead of holding until broken (A6); the tests pin the rule and walk the ladder at 0/20/40/60/80 % suppressed.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,11 +23,7 @@ import { COMPANY, eventsOf, force, toe, tinyScenario } from './helpers.ts';
 const LINE = 216506; // the line of contact, half a hex, on the 250 m demo lattice
 const RETREAT: OrderInput = { eid: 0, kind: 'retreat', route: [1, 0] };
 
-/**
- * A doctrined company, walked into the German platoon's hex and closed to the line of
- * contact, then pinned by exactly `suppressedMen` man-equivalents (the order itself is
- * submitted later: the suppression is what the unit carries INTO the withdrawal).
- */
+/** A doctrined company closed to the line of contact and pinned by exactly `suppressedMen` man-equivalents before the order. */
 export function inContactWithDoctrine(suppressedMen = 0, seed = 1, germanToe = toe(30)): World {
   const w = buildWorld(
     tinyScenario({

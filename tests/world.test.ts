@@ -1,6 +1,7 @@
 /**
- * World construction: scenario validation, the structure-of-arrays roster (A11),
- * carried stocks (A7), terrain and posture resistances (A4, A6).
+ * World construction: scenario validation, the structure-of-arrays roster (A11), carried
+ * stocks (A7), and terrain and posture resistances (A4, A6) — the state the reducer reads
+ * and the checksum covers.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,7 +1,7 @@
 /**
- * Orders as runners (A8): an order travels from the player's map edge at foot
- * speed; a runner who has to pass through the enemy is intercepted, and the
- * player sees it.
+ * Orders as runners (A8): an order travels from the player's map edge at foot speed;
+ * a runner who must pass through the enemy is intercepted, and the player sees it.
+ * Latency is foot-march time, not a click.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,6 +14,7 @@ const SEC_PER_HEX = HEX_STEP_MM / (INF_MARCH_MM_PER_H / 3600);
 
 const ENEMY = toe(30);
 
+/** The clock of the run's OrderDelivered event, or undefined. */
 function delivered(w: World): number | undefined {
   return w.events.find((e) => e.kind === 'OrderDelivered')?.clock;
 }

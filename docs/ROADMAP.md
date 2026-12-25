@@ -7,7 +7,7 @@ the atoms, this file is the map. The milestone ladder itself lives in
 
 ## Now
 
-- [ ] migrate the docstrings to the house comment law; vendor `projectmap.ts`, generate `docs/PROJECT_MAP.md`, flip the map and comments gates on (#1)
+- [x] migrate the docstrings to the house comment law; vendor `projectmap.ts`, generate `docs/PROJECT_MAP.md`, flip the map and comments gates on (#1)
 - [ ] hand-roll the a11y gate until a player surface exists (#2)
 - [ ] hand-roll the credits gate until the repo ships assets (#3)
 

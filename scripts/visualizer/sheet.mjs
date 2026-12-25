@@ -1,6 +1,8 @@
-// Builds docs/tactical-map-symbols-sheet.html: every sign of the shared geometry module on
-// one zero-asset page (styles, data and script inlined), for checking the drawings by eye.
-// Usage: node scripts/visualizer/sheet.mjs
+/**
+ * Builds docs/tactical-map-symbols-sheet.html: every sign of the shared geometry module on
+ * one zero-asset page (styles, data and script inlined), for checking the drawings by eye.
+ * Usage: node scripts/visualizer/sheet.mjs
+ */
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

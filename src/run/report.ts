@@ -8,12 +8,14 @@ import { PLAYER, isExit } from '../core/types.ts';
 import { alive, exitEdgeOf, present, suppressionPct } from '../core/world.ts';
 import { DESIGN } from '../data/norms.ts';
 
+/** A clock as "T+h m", the way a staff write-up reads it. */
 export function fmtClock(clock: number): string {
   const h = Math.floor(clock / 3600);
   const m = Math.floor((clock % 3600) / 60);
   return `T+${h}h${String(m).padStart(2, '0')}`;
 }
 
+/** A hex as "index (c,r)" for reports. */
 export function hexLabel(w: World, hex: number): string {
   const c = hex % w.cols;
   const r = (hex - c) / w.cols;
@@ -25,6 +27,7 @@ export function placeLabel(w: World, hex: number): string {
   return isExit(hex) ? `off the map (${exitEdgeOf(hex)} edge)` : hexLabel(w, hex);
 }
 
+/** The side's name as a report writes it. */
 export function sideName(side: number): string {
   return side === PLAYER ? 'RKKA' : 'Wehrmacht';
 }
@@ -75,11 +78,13 @@ export function foldMorningReport(events: SimEvent[], fromClock: number, toClock
   ].join(', ');
 }
 
+/** The outcome line for the report header. */
 export function outcomeLabel(w: World): string {
   if (w.winner === null) return 'undecided';
   return w.winner === PLAYER ? 'RKKA (player) victory' : 'Wehrmacht holds — player defeated';
 }
 
+/** A number with a percent sign. */
 function pct(x: number): string {
   return `${x}%`;
 }
@@ -284,6 +289,7 @@ export function renderReport(w: World, orders: LoggedOrder[], checksumSeries: { 
   return L.join('\n');
 }
 
+/** The clock of the first event of a kind, or 0. */
 function clockOf(events: SimEvent[], kind: SimEvent['kind']): number {
   const e = events.find((x) => x.kind === kind);
   return e ? e.clock : 0;

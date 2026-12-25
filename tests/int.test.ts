@@ -1,3 +1,8 @@
+/**
+ * Integer fixed-point helpers (A10): `idiv` truncates exactly and never returns a
+ * fraction, division by zero throws instead of producing Infinity, and `fxDiv`
+ * drops the fixed-point scale.
+ */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { FX, idiv, fxDiv } from '../src/core/int.ts';

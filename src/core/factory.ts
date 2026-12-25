@@ -1,23 +1,7 @@
 /**
- * The universal resolution mechanic (spec §1, decision 2: battles, marches, propaganda and
- * orders have the same schema; the catalog is §6).
- *
- * A machine gun firing, a man marching and, later, a truck hauling are the same
- * factory, resolved by the same four steps:
- *
- *   served   = min(capital, heads / crew)       Leontief: men and equipment only work together
- *   issued   = min(need, stock)                 a process runs at the share of its input it is given
- *   gross    = served × norm × issued / need    output per hour at that issue
- *   output   = gross × labour quality           what the labour actually delivers
- *
- * Labour quality is 1 − suppressed / strength (A6). It cuts everything labour does,
- * aimed fire and marching alike; fatigue will cut it the same way. Effects that need
- * no aim (the suppression a volume of fire lays down) follow the volume, not the quality.
- *
- * Combat (combat.ts) and the march (movement.ts) both resolve through the functions
- * below. What keeps them honest is the labour budget: an element has so many heads,
- * and `planLabour` divides them, each sub-step, among the processes it runs. A head
- * marches or it fights; the plan is made once per sub-step and both processes read it.
+ * The universal resolution mechanic (spec §1 decision 2, catalog §6): a machine gun firing, a man marching,
+ * later a truck hauling — one factory in four steps (served = Leontief min(capital, heads/crew); issued = min(need, stock);
+ * gross = served × norm × issued/need; output = gross × labour quality) — and `planLabour` divides the heads, so a head marches or fights, never both.
  */
 import type { Element, March, World } from './types.ts';
 import { isExit } from './types.ts';
@@ -53,16 +37,12 @@ export interface LabourPlan {
   leg: number;
 }
 
-/**
- * May the element leave the field through this off-map exit? It must stand on that map
- * edge, and its line of retreat must be scripted to leave by it (ForceSpec.retreatEdge).
- */
+/** May the element leave by this exit? It stands on that edge and its scripted line of retreat leaves by it. */
 export function exitOpen(w: World, e: Element, exit: number): boolean {
   return e.retreatEdge !== undefined && e.retreatEdge === exitEdgeOf(exit) && onEdge(w, e.hex, e.retreatEdge);
 }
 
-/** The route can be walked: there is a next hex and it can be entered. An off-map exit is
- *  walkable when the element stands on the edge it leads through. */
+/** The route can be walked: a next hex enterable, or an exit whose edge the element stands on. */
 export function marchable(w: World, e: Element): boolean {
   const next = e.route[0];
   if (next === undefined) return false;
@@ -80,30 +60,7 @@ export function hexBoundaryMm(): number {
   return HEX_STEP_MM - contactLineMm();
 }
 
-/**
- * Divide the heads of an element among its processes for the sub-step that starts now.
- * `enemies` is the occupancy at that moment.
- *
- * Out of contact a moving element marches with everyone; there is nobody to fight.
- * In contact an element on the defensive (holding) fights with everyone. An element
- * in contact that is not on the defensive splits: while there is room to close,
- * `contactMarchPct` of the heads manoeuvre and the rest fight. That is so whether its
- * route runs on through the hex or ends in it: a unit ordered to take the hex the enemy
- * holds closes on it like any other. Once the element has reached the line of contact
- * the march is blocked and every head fights, because an assault that has stalled is a
- * fire fight.
- *
- * The ordered fighting retreat (the fightingRetreat doctrine) is the closing rule run
- * in reverse: an element told to retreat that is in contact marches out with
- * `retreatMarchPct` of its heads while the rest remain its fire base, so it leaves the
- * hex fighting instead of holding until broken and fleeing with nobody firing. The
- * march is not capped by the line of contact: a withdrawal must be able to finish its
- * leg. If the way out is gone (no route, or the next hex cannot be entered) the
- * element fights with everyone and waits for one.
- *
- * A withdrawing element is combat-ineffective (A6): every head is busy leaving and
- * none fires.
- */
+/** Divide the element's heads for the sub-step: out of contact everyone marches, holders fight, contact moves split close/fight, retreats fight their way out, yields are all heads leaving. */
 export function planLabour(w: World, e: Element, enemies: Uint8Array): LabourPlan {
   const heads = present(e);
   if (heads <= 0) return { heads: 0, marchHeads: 0, march: 'none', leg: -1 };
@@ -135,8 +92,7 @@ export function fightHeads(plan: LabourPlan): number {
   return plan.heads - plan.marchHeads;
 }
 
-/** The labour plan of every element, in element id order, for the sub-step that starts
- *  `now`. The plan is kept on the element as a diagnostic; it is made afresh every sub-step. */
+/** The labour plan of every element, fresh each sub-step; announces a fighting withdrawal's first split. */
 export function labourPhase(w: World, now: number = w.clock): LabourPlan[] {
   const enemies = new Uint8Array(w.cols * w.rows);
   for (const e of w.elements) if (present(e) > 0) enemies[e.hex] |= 1 << e.side;

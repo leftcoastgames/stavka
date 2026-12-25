@@ -1,8 +1,6 @@
 /**
- * World and scenario types for the M0 skeleton.
- *
- * Everything the simulation persists is an integer or an array of integers
- * (A10). Non-integer quantities (rounds, man-equivalents, kilometres) are stored
+ * World and scenario types for the M1 engine. Everything the simulation persists
+ * is an integer or an array of integers (A10); non-integer quantities are stored
  * in fixed point with FX = 10^6 decimals.
  */
 import type { WeaponClass } from '../data/norms.ts';
@@ -139,6 +137,7 @@ export const EXIT_WEST = -1;
 export const EXIT_EAST = -2;
 export type ExitEdge = 'west' | 'east';
 
+/** True when a "hex" is an off-map exit code. */
 export function isExit(hex: number): boolean {
   return hex === EXIT_WEST || hex === EXIT_EAST;
 }
