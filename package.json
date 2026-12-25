@@ -1,0 +1,23 @@
+{
+  "name": "stavka-m1",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "STAVKA M1: continuous terrain fields on a sub-hex lattice, unit footprints and compression, graded engagement, fixed capital (trenches), stocks-and-flows battle view. Hexes remain as a player aid only.",
+  "scripts": {
+    "test": "node --test \"tests/*.test.ts\"",
+    "demo": "node src/run/demo.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "facts": "node scripts/facts.ts",
+    "probe:calibration": "node scripts/probe_calibration.ts",
+    "probe:tick": "node scripts/probe_tick.ts",
+    "pack": "node src/run/pack.ts"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^6.0.3"
+  }
+}
