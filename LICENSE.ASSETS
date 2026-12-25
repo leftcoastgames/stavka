@@ -1,0 +1,22 @@
+# LICENSE.ASSETS — stavka
+
+## Original assets by Corey Dunaway — CC BY-SA 4.0
+
+The tactical map symbol drawings (`scripts/visualizer/symbols.js` and the
+generated `docs/tactical-map-symbols-sheet.html`) are original work drawn
+after documented 1940s Soviet cartographic conventions, licensed under the
+Creative Commons Attribution-ShareAlike 4.0 International license.
+Full text: https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+## Third-party material — research references, not shipped assets
+
+The historical source material (the Gerasimov 1943 plates, NATO APP-6
+documentation) is not redistributed here. Provenance per sign:
+`docs/tactical-map-symbols-research-notes.md`.
+
+## Engine & libraries
+
+| Dependency | License |
+|:---|:---|
+| TypeScript | Apache-2.0 (devDependency) |
+| @types/node | MIT (devDependency) |
