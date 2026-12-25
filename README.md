@@ -8,7 +8,7 @@ continuous simulation on a sub-hex field lattice.
 Start: [docs/m1-design-plan.md](docs/m1-design-plan.md) — the locked
 decisions and the milestone ladder.
 
-Status: production · M1 (the field lattice) landed, M1.1–M1.6 pending
+Status: experimental · M1 (the field lattice) landed, M1.1–M1.6 pending
 
 <!-- the docs badge rides here once the ReadTheDocs project exists (#44): -->
 <!-- [![Documentation Status](https://readthedocs.org/projects/stavka-lcg/badge/?version=latest)](https://stavka-lcg.readthedocs.io/en/latest/) -->
