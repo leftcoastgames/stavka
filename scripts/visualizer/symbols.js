@@ -1,15 +1,7 @@
-/*
- * STAVKA tactical map symbols: shared geometry. Plain script, no dependencies,
- * no assets. It sets one global, STAVKA_SYMBOLS, so the same file runs in Node
- * (bible and visualizer builds) and inside the single-file visualizer.
- *
- * Every drawing is authored in millimetres on the sheet at the drafting scale
- * of 1 : 20 000 (1 mm = 20 m). The symbol bible prints them at that size; the
- * visualizer multiplies by 20 to place them on a map measured in metres.
- *
- * Shapes come from the sources graded in the bible. Sizes in millimetres are
- * STAVKA drafting constants (grade S): the period plates print the signs at
- * book size and no opened source fixes their size on a map.
+/**
+ * STAVKA tactical map symbols: shared geometry. A plain script with no dependencies
+ * and no assets — it sets one global, STAVKA_SYMBOLS, so the same file runs in Node
+ * (the sheet build) and inside a single-file visualizer page.
  */
 (function (root) {
   'use strict';

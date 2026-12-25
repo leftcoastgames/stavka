@@ -1,8 +1,7 @@
 /**
- * Orders (A8). An order is not applied when the player clicks: a runner leaves
- * the player's map edge and walks to the unit at foot-march speed. If enemy
- * troops separate the runner from the unit, the runner is intercepted and the
- * player sees it.
+ * Orders (A8): an order is not applied when the player clicks — a runner leaves
+ * the player's map edge and walks to the unit at foot-march speed, and enemy
+ * troops separating the two intercept it, visibly.
  */
 import type { Order, OrderInput, Runner, World } from './types.ts';
 import { PLAYER, isExit } from './types.ts';
@@ -10,6 +9,7 @@ import { bfsPath, edgeHexes, hexDistance, neighbors } from './hex.ts';
 import { advanceMover, resetLeg, runnerSpeedMmPerH } from './movement.ts';
 import { exitEdgeOf, grid, occupancyMasks, emit, onEdge, present } from './world.ts';
 
+/** The map edge the player's orders arrive by, from the scenario's orderEdge table. */
 function playerEdge(w: World): 'west' | 'east' {
   const entry = w.scenario.orderEdge.find(([side]) => side === PLAYER);
   return entry ? entry[1] : 'west';
@@ -30,6 +30,7 @@ export function runnerStartHex(w: World, targetHex: number): number {
   return best;
 }
 
+/** True when two hex indices are immediate neighbours. */
 function isAdjacent(w: World, a: number, b: number): boolean {
   return neighbors(grid(w), a).includes(b);
 }

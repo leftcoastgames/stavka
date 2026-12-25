@@ -1,5 +1,7 @@
 /**
- * Stateless hash RNG (A10): every draw is a pure function of (seed, clock, entity, salt).
+ * Stateless hash RNG (A10): every draw is a pure function of (seed, clock, entity,
+ * salt) — the tests pin the 32-bit range, the purity, the X1E6 scaling, and the
+ * sensitivity to every input.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';

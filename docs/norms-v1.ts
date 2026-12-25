@@ -1,26 +1,15 @@
 /**
- * NORMS TABLE v1 — STAVKA demo 1 ("The Village")
- * ============================================================
- * A13 decision implemented: researched constants are a first-class
- * data type. Every constant carries exact provenance and keeps ALL
- * candidate values when reliable sources diverge.
- *
- * STATUS LEGEND
- *   'primary'  — figure comes from a period document/regulation (1941-45 era)
- *                or the official vendor table (H3). Full text was retrieved.
- *   'secondary'— modern published book/museum figure. Text retrieved.
- *   'snippet'  — figure visible only in a search-result snippet or quoted
- *                summary; the page itself could not be fetched from this
- *                network. Candidate value recorded, flagged for re-verification.
- *   'derived'  — arithmetic from one or more sourced values (derivation shown
- *                in norms-research-dossier.md).
- *   'design'   — no reliable source found yet. Calibration knob. Must be
- *                marked TUNE in balance discussions.
- *
- * UNITS: physical units (per hour / per day / per man-day). The runtime
- * converts to per-tick via helpers at the bottom. Never bake tick sizes
- * into stored constants (A3: any tick size must work).
+ * NORMS TABLE v1 — STAVKA demo 1 ("The Village"): the A13 decision — researched constants are a first-class
+ * data type with exact provenance and all divergent candidates kept. This is the research deliverable the
+ * engine's normsTable.ts was carried from; the status legend and units conventions below bind both files.
  */
+
+// STATUS LEGEND: 'primary' = a period document or the official vendor table (full text retrieved);
+//   'secondary' = a modern published book/museum figure (text retrieved); 'snippet' = visible only in a
+//   search snippet or quoted summary, flagged for re-verification; 'derived' = arithmetic from sourced
+//   values (derivation in the dossier); 'design' = no reliable source yet, a TUNE calibration knob.
+// UNITS: physical units (per hour / per day / per man-day). The runtime converts them inside each
+// process (see src/data/norms.ts); never bake tick sizes into stored constants (A3: any tick must work).
 
 // ---------- provenance registry ----------
 
@@ -304,8 +293,7 @@ export function perTickFromPerDay(perDay: number, tickSeconds: number): number {
   return (perDay / 86400) * tickSeconds;
 }
 
-/** Casualty-rate conversion: %/day → per-labor-hour, using the CONTACT_HOURS knob.
- *  A "day of intense battle" is NOT 24 h — dividing by contact hours, not 86400 s. */
+/** Casualty-rate conversion: %/day → per-labour-hour over the CONTACT_HOURS knob — a day of intense battle is not 24 h. */
 export function perLaborHourFromPctDay(pctDay: number, men: number): number {
   const contactHours = CONSTANTS.find(c => c.id === 'CONTACT_HOURS_PER_INTENSE_DAY')!.selected;
   return (pctDay / 100) * men / contactHours;

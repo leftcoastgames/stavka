@@ -1,8 +1,6 @@
 /**
- * Movement (A1 hexes, A3 any tick): the march factory. BU-42 march speed, terrain,
- * suppression, contact, and the labour an element in contact splits between closing
- * and fighting.
- *
+ * Movement (A1 hexes, A3 any tick): the march factory — BU-42 speed, terrain, suppression,
+ * contact, and the labour an element in contact splits between closing and fighting.
  * One 250 m hex is 433 013 mm centre to centre; at 4 km/h that is 389.7 s.
  */
 import { describe, it } from 'node:test';
@@ -26,6 +24,7 @@ import { COMPANY, force, run, tinyScenario, toe, walksIntoContact } from './help
 
 const SEC_PER_HEX = HEX_STEP_MM / (INF_MARCH_MM_PER_H / 3600);
 
+/** A world with one company and a march order across four hexes, scheduled at tick 0. */
 function walker(tickS: number, rows = ['....'], durationS = 3600): { w: ReturnType<typeof buildWorld>; order: Map<number, OrderInput[]> } {
   const w = buildWorld(tinyScenario({ rows, tickS, durationS, forces: [force('a', 0, COMPANY)] }));
   const order = new Map<number, OrderInput[]>([[0, [{ eid: 0, kind: 'move', route: [0, 1, 2, 3] }]]]);

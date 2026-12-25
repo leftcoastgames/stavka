@@ -1,9 +1,7 @@
 /**
- * World construction: scenario data -> integer world state.
- *
- * The roster is generated once, from the seed, as a structure-of-arrays. Every
- * soldier is a record from the first day (A11); `aggregation` is carried in the
- * scenario but locked to 1 for M0.
+ * World construction: scenario data -> integer world state. The roster is
+ * generated once from the seed as a structure-of-arrays; every soldier is a
+ * record from the first day (A11).
  */
 import type { Element, Scenario, SimEvent, SoldierSoA, TerrainKind, World } from './types.ts';
 import { BASE_MATERIALS, BELLIGERENTS, EXIT_EAST, EXIT_WEST, DOCTRINES, IMPASSABLE, PLAYER, TERRAIN_KINDS, isExit } from './types.ts';
@@ -35,8 +33,7 @@ export function effectivenessX1E6(e: Element): number {
   return strengthX1E6(e) - e.suppressionX1E6;
 }
 
-/** Labour quality: the global reduction suppression imposes (A6), 0..FX, then the
- *  morale multiplier (morale.ts): high +15 %, low −25 %, routing fires with nobody. */
+/** Labour quality: the effectiveness share after the morale multiplier — high +15 %, low −25 %, routing fires with nobody. */
 export function qualityX1E6(e: Element): number {
   const p = present(e);
   if (p <= 0) return 0;
@@ -47,11 +44,13 @@ export function qualityX1E6(e: Element): number {
   return Math.min(FX, idiv(base * m, 1000));
 }
 
+/** Suppression as a whole percent of strength, capped at 100. */
 export function suppressionPct(e: Element): number {
   const s = strengthX1E6(e);
   return s <= 0 ? 0 : Math.min(100, idiv(e.suppressionX1E6 * 100, s));
 }
 
+/** The terrain kind of a hex, from the scenario legend. */
 export function terrainAt(w: World, hex: number): TerrainKind {
   return TERRAIN_KINDS[w.terrain[hex]];
 }
@@ -75,6 +74,7 @@ export function occupancyMasks(w: World): Uint8Array {
   return m;
 }
 
+/** Append one event to the world's log. */
 export function emit(w: World, ev: SimEvent): void {
   w.events.push(ev);
 }
@@ -224,6 +224,7 @@ export function validateScenario(s: Scenario): string[] {
   return problems;
 }
 
+/** Validate, then build the integer world from scenario data: terrain, field, hex centres, the seeded roster and the elements. */
 export function buildWorld(s: Scenario): World {
   const problems = validateScenario(s);
   if (problems.length) throw new Error(`invalid scenario ${s.id}:\n  ${problems.join('\n  ')}`);
@@ -373,12 +374,7 @@ export function buildWorld(s: Scenario): World {
   return world;
 }
 
-/**
- * Refresh every element's continuous position from the march machinery it still
- * runs (hex + banked progress toward the next route hex). The reducer calls
- * this once per sub-step after movement, so xmm/ymm are live state — M1.1
- * makes position primary and the march machinery derived.
- */
+/** Refresh every element's xmm/ymm from the march machinery; M1.1 makes position primary and this derived. */
 export function stampPositions(w: World): void {
   for (const e of w.elements) {
     const [x, y] = elementXyMm(w, e);
@@ -387,6 +383,7 @@ export function stampPositions(w: World): void {
   }
 }
 
+/** Draw an index by weight from a uniform draw in [0, FX). */
 function pickWeighted(weights: number[], uX1E6: number): number {
   const totalW = weights.reduce((a, b) => a + b, 0);
   let acc = 0;

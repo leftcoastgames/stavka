@@ -1,10 +1,7 @@
 /**
- * Run harness: a scenario plus a commander policy, run to the end, with the
- * order log and the checksum series kept. Holds no simulation state.
- *
- * It is outside the deterministic core on purpose: the policy reads the world
- * and hands orders to the reducer, exactly as a player's input would. The log
- * it produces is enough to replay the battle without the policy (spec §13).
+ * Run harness: a scenario plus a commander policy, run to the end, with the order log and the checksum
+ * series kept. It sits outside the deterministic core on purpose — the policy hands orders to the reducer
+ * exactly as a player's input would, and its log replays the battle without the policy (spec §13).
  */
 import type { LoggedOrder, OrderInput, Scenario, World } from '../core/types.ts';
 import { buildWorld, checksum, step } from '../core/index.ts';
@@ -69,6 +66,7 @@ export function replaySeries(s: Scenario, orders: LoggedOrder[]): Check[] {
   return series;
 }
 
+/** True when two checksum series match clock for clock and checksum for checksum. */
 export function sameSeries(a: Check[], b: Check[]): boolean {
   if (a.length !== b.length) return false;
   return a.every((x, i) => x.clock === b[i].clock && x.checksum === b[i].checksum);

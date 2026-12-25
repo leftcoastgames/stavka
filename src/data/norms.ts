@@ -1,15 +1,7 @@
 /**
- * Engine-layer norms (M0).
- *
- * `normsTable.ts` is the researched table, carried over byte-for-byte from
- * norms-v1.ts (A13: constants are a first-class data type with provenance and
- * all divergent candidates kept). This file resolves that table into the
- * integer fixed-point values the simulation reads. Nothing in step() converts a
- * floating-point literal: every value the sim touches is an integer here.
- *
- * A3 (any tick size): constants are stored per HOUR or per DAY in physical
- * units. Conversions to a tick happen inside each process with the dt it is
- * given, never inside the table.
+ * Engine-layer norms (M0): `normsTable.ts` is the researched table (A13 — provenance and all
+ * divergent candidates kept), resolved here into the integer fixed-point values the simulation reads.
+ * Constants are stored per hour or per day (A3); each process converts with the dt it is given.
  */
 import { CONSTANTS, SOURCES } from './normsTable.ts';
 import { FX, idiv } from '../core/int.ts';
@@ -24,12 +16,14 @@ export { FX } from '../core/int.ts';
 /** Integer division (re-exported so callers keep one name for it). */
 export const div = idiv;
 
+/** The selected value of one constant, by id; unknown ids throw. */
 export function norm(id: string): number {
   const c = CONSTANTS.find((k) => k.id === id);
   if (!c) throw new Error(`unknown norm: ${id}`);
   return c.selected;
 }
 
+/** The full table entry of one constant, by id; unknown ids throw. */
 export function normEntry(id: string): NormConstant {
   const c = CONSTANTS.find((k) => k.id === id);
   if (!c) throw new Error(`unknown norm: ${id}`);

@@ -14,11 +14,7 @@ export function advance(w: World, ticks: number, ordersAt: Map<number, OrderInpu
   }
 }
 
-/**
- * Re-apply a logged order list: every entry is submitted at the clock it carries.
- * The log must be chronological (it is written that way); entries that the run
- * never reaches are an error, not something to skip silently.
- */
+/** Re-apply a logged order list at the clocks it carries; an unused tail throws — the log must be chronological. */
 export function replayLogged(w: World, maxTicks: number, log: LoggedOrder[]): void {
   let i = 0;
   for (let n = 0; n < maxTicks && !w.over; n++) {

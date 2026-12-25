@@ -1,33 +1,7 @@
 /**
- * Combat (A2, A4, A5, A6, A14): clusters are resolved hex by hex.
- *
- * A cluster is a hex containing elements of both sides. Every element in it is
- * a factory (spec §6): it consumes ammunition (stock), labour and capital (the
- * weapons) and produces two outputs — casualties inflicted and suppression.
- *
- *   fire volume   = weapons served × rounds-per-contact-hour norm × Leontief frac
- *   suppression   = volume × SUPPRESSION_PER_ROUND / target resistance      (man-equivalents)
- *   casualties    = volume × CASUALTIES_PER_ROUND × marksmanship × labour
- *                   quality / target resistance                             (expected value,
- *                                                                         drawn per soldier)
- *
- * The factory is the universal one of factory.ts, and it draws on one labour budget
- * per element. The men who are marching this sub-step do not serve weapons: out of
- * contact nothing is fought, an element holding in contact fires with everyone, and
- * an element in contact that is not holding fires with its fire base while the rest
- * close (factory.ts `planLabour`). A withdrawing element fires with nobody.
- *
- * Labour quality (A6) is 1 - suppressed/strength. It scales aimed fire and
- * movement. Suppression output follows the VOLUME of fire, not the firer's
- * labour quality: suppressive fire is area fire, it does not need aim. Without
- * that rule two units pin each other to a stable fraction and a hex never
- * changes hands (see README, "suppression dynamics").
- *
- * Suppression decays with a 1-hour half-life at a rate proportional to
- * min(suppressed, effective): the men still on their feet are the ones who get
- * the pinned ones moving again. Past the half-strength point recovery shrinks
- * and the element collapses, which is when effectiveness reaches zero and it
- * yields the hex.
+ * Combat (A2, A4–A6, A14): a cluster is a hex holding both sides; every element is a factory (spec §6)
+ * consuming ammunition, labour and weapons, producing casualties and suppression — suppression follows
+ * volume alone (area fire needs no aim, else two units pin each other forever) and decays by half-life.
  */
 import type { Element, World } from './types.ts';
 import { isExit } from './types.ts';
@@ -63,11 +37,7 @@ export interface Served {
   hmg: number;
 }
 
-/**
- * Weapons that can be crewed by the heads offered to combat (Leontief on labour).
- * The heads are the element's men who are not marching this sub-step; an element
- * in contact that is not holding offers only its fire base (factory.ts).
- */
+/** Weapons crewable by the heads offered to combat (Leontief on labour); a non-holding element in contact offers only its fire base. */
 export function servedWeapons(e: Element, heads: number = present(e)): Served {
   let rest = heads;
   const lmg = crewed(e.counts.lmg, WEAPONS.lmg.crew, rest);
@@ -87,9 +57,7 @@ export function hourlyNeedX1E6(s: Served): [number, number] {
   return [r1, s.smg * WEAPONS.smg.roundsPerHourX1E6];
 }
 
-/** A4 parameter, exposed for reports: expected casualties this element inflicts
- * per labour-hour on an unprotected target (resistance 1000), X1E6.
- * For the reference company at marksmanship 50 this is 21 600 (2.16 % per labour-hour). */
+/** A4 report figure: expected casualties per labour-hour on an unprotected target, X1E6 (reference company: 21 600). */
 export function inflictPerLaborHourX1E6(w: World, e: Element): number {
   const [r1, r2] = hourlyNeedX1E6(servedWeapons(e));
   const skill = idiv(meanMarksmanshipX100(w, e) * FX, SKILL_BASELINE * 100);
@@ -99,8 +67,7 @@ export function inflictPerLaborHourX1E6(w: World, e: Element): number {
   return p <= 0 ? 0 : idiv(perHourX1E6, p);
 }
 
-/** Take the whole units earned so far out of a per-pool need accumulator (X1E6 × seconds);
- *  the remainder stays in the accumulator. */
+/** Take whole units earned out of a per-pool need accumulator; the remainder stays. */
 function divAcc(e: Element, pool: 0 | 1, secondsPerUnit: number): number {
   const v = e.needAccX1E6[pool];
   const take = idiv(v, secondsPerUnit);
@@ -127,13 +94,7 @@ export function findClusters(w: World): number[] {
   return out;
 }
 
-/**
- * One combat sub-step for every cluster. `dt` is at most DESIGN.combatSubstepMaxS
- * (the reducer splits the tick); `now` is the clock at the start of the sub-step,
- * used for every event and for the casualty draws, so different tick sizes never
- * share a draw. `plans` is the labour plan of the sub-step (factory.ts): the heads
- * each element is marching with do not fire.
- */
+/** One combat sub-step per cluster; emits Contact/EngagementEnd transitions; each sub-step's draws are its own, so tick sizes never share them. */
 export function combatPhase(w: World, dt: number, now: number, plans?: LabourPlan[]): void {
   const clusters = findClusters(w);
   for (const h of clusters) {
@@ -149,6 +110,7 @@ export function combatPhase(w: World, dt: number, now: number, plans?: LabourPla
   for (const h of clusters) substep(w, h, elementsInHex(w, h), dt, now, plans, masks);
 }
 
+/** Resolve one cluster hex for one sub-step: serve, issue, inflict casualties and suppression, draw per soldier. */
 function substep(w: World, hex: number, ids: Element[], dt: number, now: number, plans?: LabourPlan[], masks?: Uint8Array | null): void {
   const n = ids.length;
   // Working rows for this cluster, indexed like `ids` (arrays, not hash maps: A10).
@@ -268,13 +230,7 @@ function substep(w: World, hex: number, ids: Element[], dt: number, now: number,
   }
 }
 
-/**
- * The way out of the hex for a beaten element: the enemy-free, passable hex next to it
- * that lies closest to its rally point, or null when there is none. Ties go to the first
- * in the fixed neighbour order. An element whose line of retreat leaves the field
- * (ForceSpec.retreatEdge) and that has reached that map edge leaves by it instead: the
- * way off the map is never held.
- */
+/** The enemy-free passable neighbour closest to the rally point — or the retreat edge off the map; null when every way out is held. */
 export function exitToward(w: World, e: Element, masks: Uint8Array): number | null {
   const g = grid(w);
   const enemyBit = 1 << (1 - e.side);
@@ -292,12 +248,7 @@ export function exitToward(w: World, e: Element, masks: Uint8Array): number | nu
   return target;
 }
 
-/**
- * A6: the element is combat-ineffective and gives up its hex. It withdraws one
- * hex toward its rally point; with every way out held it stays pinned in place
- * (YieldBlocked) and keeps looking for a way out every step. On the map edge its
- * line of retreat leaves by, it leaves the field instead of yielding a hex.
- */
+/** A6: give up the hex — withdraw one hex toward the rally point; pinned in place (and re-checked) when every way out is held. */
 export function yieldHex(w: World, e: Element, now: number = w.clock): void {
   const masks = occupancyMasks(w);
   const target = exitToward(w, e, masks);
@@ -318,14 +269,7 @@ export function yieldHex(w: World, e: Element, now: number = w.clock): void {
   else emit(w, { clock: now, kind: 'Withdrawal', eid: e.id, hex: e.hex, to: target });
 }
 
-/**
- * Every sub-step, before movement: an element in contact with the enemy that is out
- * of the fight looks again for a way out. This covers a withdrawal that was
- * blocked at first, and one that was cut short because the enemy walked into the
- * hex it was heading for (it must not be walked through). A pursuit works through
- * this: the moment the pursuer steps into the hex a broken unit fell back to, it
- * gives up that hex too.
- */
+/** Every sub-step, before movement: an ineffective/yielding element in contact looks again for a way out — pursuit works through this. */
 export function retryYields(w: World, now: number = w.clock): void {
   const masks = occupancyMasks(w);
   for (const e of w.elements) {

@@ -1,12 +1,16 @@
-// Calibration probe: the numbers the README quotes, measured on the current engine.
-// Run from the project folder:  npm run probe:calibration
+/**
+ * Calibration probe: the numbers the engine doc quotes, measured on the current
+ * engine (set-piece duels, suppression trajectories, the march).
+ * Run from the repo root: npm run probe:calibration.
+ */
 import { buildWorld, present, sideLosses, step } from '../src/core/index.ts';
-import { force, tinyScenario, toe, COMPANY, run } from '../test/helpers.ts';
+import { force, tinyScenario, toe, COMPANY, run } from '../tests/helpers.ts';
 
 const H = 3600;
 const sup = (e) => (e.suppressionX1E6 / 1e6).toFixed(1);
 const fmt = (c) => `${(c / H).toFixed(2)}h`;
 
+/** Build a probe world with per-element postures applied. */
 function world(rows, forces, seed, durationS, tickS = 60, postures) {
   const w = buildWorld(tinyScenario({ rows, seed, durationS, tickS, forces }));
   w.elements.forEach((e, i) => {

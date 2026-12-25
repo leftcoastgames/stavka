@@ -1,19 +1,7 @@
 /**
- * Morale as a social contagion (morale.ts, morale-research-dossier.md).
- *
- * The tests are organized by the dossier's findings-to-mechanics map:
- *   1. states and their quality multipliers (Stouffer: fear universal, the
- *      episodic minority is what the states model)
- *   2. half-life decay and the rout's quick end (Quarantelli: episodes of short
- *      duration; Order 227: 93 % of detained men returned to their units)
- *   3. spawning from material conditions: contact, losses past the Dupuy 40 %
- *      breakpoint, a lost engagement (RAND MG191's intensity table)
- *   4. no rout without a way out (Quarantelli: trapped units do not panic)
- *   5. contagion: complex, gated by the receiver's conditions (Granovetter,
- *      Centola-Macy; Quarantelli's spectators never catch it)
- *   6. routing: no orders, fires nobody, runs, recovers control
- *   7. surrender when overrun with nowhere to run (Vyazma-Bryansk at scale;
- *      POWs are pinned for M0: captured = destroyed)
+ * Morale as a social contagion (morale.ts, the research dossier), organized by its findings-to-mechanics
+ * map: states and quality multipliers, half-life decay and the rout's quick end, spawning from contact and
+ * losses, no rout without a way out, gated contagion, routing behaviour, surrender when overrun.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -451,6 +439,7 @@ describe('determinism and the tick (A3, A10)', () => {
   });
 });
 
+/** The test's own reference idiv (float-based): what the engine's exact version must equal. */
 function idiv(a: number, b: number): number {
   return Math.floor(a / b);
 }

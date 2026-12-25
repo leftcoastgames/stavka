@@ -1,12 +1,7 @@
 /**
- * The universal resolution mechanic (spec §1, decision 2) and the labour budget that
- * keeps the combat factory and the march factory honest.
- *
- *   served = min(capital, heads / crew)       issued = min(need, stock)
- *   gross  = served × norm × issued / need    output  = gross × labour quality
- *
- * A head marches or it fights. `planLabour` divides the heads of an element for one
- * sub-step; movement.ts and combat.ts both read that plan.
+ * The universal resolution mechanic (spec §1 decision 2) and the labour budget that keeps the combat and march
+ * factories honest: served = min(capital, heads/crew); issued = min(need, stock); gross = served × norm × issued/need;
+ * output = gross × labour quality. A head marches or it fights — planLabour divides the heads and both factories read the plan.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';

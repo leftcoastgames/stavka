@@ -1,3 +1,8 @@
+/**
+ * The engine's public surface: one barrel re-exporting the core modules, so
+ * callers import from './core/index.ts' and the module internals stay
+ * swappable without touching a caller.
+ */
 export * from './types.ts';
 export {
   buildWorld,

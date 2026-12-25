@@ -1,8 +1,7 @@
 /**
- * Tests for the engine extensions the scenario pack is built on: the new terrain
- * kinds, the assault labour fix, mid-battle arrivals, leaving the map, the
- * scripted Wehrmacht plan, the exit and annihilation victory kinds, hex capacity,
- * the doctrine validation, and the new events in the report.
+ * The engine extensions the scenario pack is built on: the new terrain kinds, the assault labour fix,
+ * mid-battle arrivals, leaving the map, the scripted Wehrmacht plan, the exit and annihilation victory
+ * kinds, hex capacity, the doctrine validation, and the new events in the report.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -496,11 +495,13 @@ describe('validation, checksum and report for the new fields', () => {
   });
 });
 
+/** The world's checksum right after building a scenario — a stable fingerprint of the data. */
 function checksumSeriesOf(s: Scenario): string {
   const w = buildWorld(s);
   return checksum(w);
 }
 
+/** Men still alive in a roster/casualty pair. */
 function aliveOf(e: { roster: number; casualtyCount: number }): number {
   return e.roster - e.casualtyCount;
 }

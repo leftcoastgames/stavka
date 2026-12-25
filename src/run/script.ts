@@ -1,18 +1,7 @@
 /**
- * The scripted commander: a deterministic policy that reads the world and emits
- * the orders a battalion commander would give to execute one intent —
- * "take the three objective hexes and keep all of them held".
- *
- * It is not part of the simulation. It produces an order log; replaying that
- * log reproduces the battle without the policy (spec §13, definition of done #2).
- *
- * Rules (evaluated once per tick, at most one order per unit and per objective):
- *  - opening orders at tick 0;
- *  - an objective hex that is already spoken for (a friendly element in it, on
- *    its way there, or ordered there) is left alone;
- *  - any other objective hex gets the nearest idle company — idle means holding,
- *    out of contact, no order in transit, and not the only friendly element on
- *    another objective.
+ * The scripted commander: a deterministic policy emitting the orders a battalion commander would give
+ * for one intent — take the three objective hexes and keep them held; spoken-for objectives are left alone.
+ * It is not part of the simulation: its order log replays the battle without it (spec §13).
  */
 import type { OrderInput, World } from '../core/types.ts';
 import { PLAYER } from '../core/types.ts';
@@ -22,6 +11,7 @@ import { ELEMENT_IDS, OPENING_ORDERS, VILLAGE } from '../scenarios/village.ts';
 
 const OBJECTIVES: readonly number[] = VILLAGE.objectives;
 
+/** The orders this tick: opening orders at tick 0, then the nearest idle company per unclaimed objective. */
 export function commanderIntent(w: World): OrderInput[] {
   if (w.tick === 0) return OPENING_ORDERS.map((o) => ({ ...o, route: [...o.route] }));
   const orders: OrderInput[] = [];
@@ -50,6 +40,7 @@ export function commanderIntent(w: World): OrderInput[] {
   return orders;
 }
 
+/** Free to task: alive, holding, out of contact, no order in flight, and not the last defender of an objective. */
 function idle(w: World, e: World['elements'][number], masks: Uint8Array, enemyBit: number): boolean {
   if (present(e) <= 0 || e.ineffective || e.posture !== 'hold' || e.route.length > 0) return false;
   if (masks[e.hex] & enemyBit) return false; // in contact: it is fighting, not available
@@ -58,10 +49,7 @@ function idle(w: World, e: World['elements'][number], masks: Uint8Array, enemyBi
   return true;
 }
 
-/**
- * An objective is spoken for when a friendly element is in it, is on its way
- * there, or has an order to go there in transit.
- */
+/** An objective is spoken for: a friendly element in it, on its way there, or with an order to it in transit. */
 function claimed(w: World, hex: number): boolean {
   for (const e of w.elements) {
     if (e.side !== PLAYER || present(e) <= 0) continue;
@@ -74,6 +62,7 @@ function claimed(w: World, hex: number): boolean {
   return false;
 }
 
+/** How many friendly elements stand in a hex. */
 function friendlyCount(w: World, hex: number): number {
   let n = 0;
   for (const e of w.elements) if (e.hex === hex && e.side === PLAYER && present(e) > 0) n++;

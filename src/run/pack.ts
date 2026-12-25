@@ -1,20 +1,7 @@
 /**
- * The pack runner (npm run pack). Runs every scenario of the pack under its
- * commander policy, then, for each one:
- *
- *   - a full staff report (out/pack/<id>.md) with the checksum series;
- *   - a replay from the order log alone, which must be checksum-identical;
- *   - a tick-robustness re-run at 120 s instead of 60 s, which must be identical
- *     above the 60 s sub-step ceiling (A3);
- *   - a metrics row (outcome, clock, losses by side, events of note).
- *
- * The fighting-retreat experiment runs as a fifth block: the probe scenario at
- * five effectiveness levels, the retreat order applied directly at the moment of
- * the probe (the runner stands in for the order runner, which the contact hex
- * would intercept — that finding is in SCENARIOS.md).
- *
- * Results land in out/pack/: one markdown report per scenario, a summary table
- * (summary.md), and the machine-readable results.json.
+ * The pack runner (`npm run pack`): every scenario under its commander policy, then a staff report
+ * (out/pack/<id>.md), a checksum-identical replay from the order log alone, a 120 s tick-robustness re-run (A3),
+ * a metrics row, and the fighting-retreat experiment at five levels; results land in out/pack/ (summary, results.json).
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -42,14 +29,17 @@ interface Row {
   tick120: 'same outcome' | 'DIFFERENT';
 }
 
+/** How many events of one kind the run produced. */
 function countEvents(w: World, kind: string): number {
   return w.events.filter((e) => e.kind === kind).length;
 }
 
+/** Total casualties one side suffered. */
 function losses(w: World, side: number): number {
   return w.elements.filter((e) => e.side === side).reduce((a, e) => a + e.casualtyCount, 0);
 }
 
+/** Run one scenario under its policy: the run, the replay, the tick-120 re-run, the metrics row. */
 function runOne(s: Scenario): { row: Row; orders: LoggedOrder[]; w: World } {
   const policy = intentOf(s);
   const run = runWithPolicy(s, (w) => commanderOrders(w, policy));

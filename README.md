@@ -13,15 +13,15 @@ Status: production · M1 (the field lattice) landed, M1.1–M1.6 pending
 
 ## Check
 
-`npm run check` — typecheck, the 235-test battery, and the gate
-announcements.
+`npm run check` — typecheck, the 235-test battery, the docstring audit and
+project map, and the stub announcements.
 
 ## Layout
 
 `src/` (core · data · scenarios · run) · `tests/` (235 `node --test`
 tests) · `scripts/` (probes, facts, the map-symbol visualizer) ·
 `docs/` (the canon: spec, design plan, dossiers, engine doc) — see
-docs/PROJECT_MAP.md once #1 lands.
+docs/PROJECT_MAP.md.
 
 ## Credits
 

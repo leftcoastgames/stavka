@@ -1,8 +1,7 @@
 /**
- * The researched table (A13) and the engine constants derived from it.
- *
- * Every number asserted here is re-derived from the table with plain arithmetic,
- * independently of the code under test.
+ * The researched table (A13) and the engine constants derived from it: every number
+ * asserted here is re-derived from the table with plain arithmetic, independently of
+ * the code under test.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -86,6 +85,7 @@ describe('norms table (A13: provenance kept, divergent candidates kept)', () => 
   });
 });
 
+/** The candidate values of one constant, by id; fails the test when the id is unknown. */
 function normEntryCandidates(id: string): number[] {
   return (CONSTANTS.find((c) => c.id === id) ?? assert.fail(`no constant ${id}`)).candidates.map((k) => k.value);
 }

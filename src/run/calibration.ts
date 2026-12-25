@@ -1,6 +1,7 @@
 /**
- * Prints the constants the simulation actually resolved, with provenance, so a
- * report reader can trace every number (A13). Read-only.
+ * Prints the constants the simulation actually resolved, with provenance, so a report reader
+ * can trace every number (A13). The dump is read-only and covers only the norms the engine
+ * actually loads.
  */
 import { CONSTANTS } from '../data/normsTable.ts';
 import {
@@ -37,6 +38,7 @@ const USED_NORMS = [
   'HEX_EDGE_DEMO_M',
 ];
 
+/** The used norms as a keyed record for the report. */
 export function calibrationDump(): Record<string, unknown> {
   const norms = CONSTANTS.filter((c) => USED_NORMS.includes(c.id)).map((c) => ({
     id: c.id,

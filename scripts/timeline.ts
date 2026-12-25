@@ -1,25 +1,13 @@
 /**
- * Timeline exporter: everything the visualizer needs to replay "The Village".
- *
- *   node tools/timeline.ts [out.json]
- *
- * Runs the scenario through the same harness as demo.ts (same scripted
- * commander, same order logging) and records, at every tick boundary, where each
- * element and each order runner is and in what state. The engine stores a hex
- * plus the millimetres banked toward the next one, so the exporter can place a
- * unit between the two hex centres exactly where the reducer has it; the
- * browser only interpolates between consecutive samples.
- *
- * The file carries the final checksum and the result of a replay from the order
- * log alone, so a visualizer can show that what is on screen is the run the
- * engine produced.
- *
- * Element rows end in flag bits: 1 combat-ineffective, 2 melee, 4 route not
- * finished, 8 order in transit, 16 left the field, 32 not yet on the map, 64
- * placed between hex centres (closing on a neighbour, or on the way to a map
- * edge). A unit that has left the field keeps the hex it left from as its
- * address, and shows no men.
+ * Timeline exporter: everything the visualizer needs to replay "The Village" — `node scripts/timeline.ts [out.json]`
+ * samples, at every tick boundary, where each element and runner stands (the engine keeps hex + banked millimetres,
+ * so samples place units between hex centres; the browser only interpolates), and carries the final checksum plus a replay verdict.
  */
+
+// Element rows end in flag bits: 1 combat-ineffective, 2 melee, 4 route not finished, 8 order in
+// transit, 16 left the field, 32 not yet on the map, 64 placed between hex centres (closing on a
+// neighbour, or on the way to a map edge). A unit that has left keeps the hex it left from as its
+// address, and shows no men.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -77,22 +65,18 @@ function legProgressMm(m: Mover, clock: number): number {
   return m.bankedMm + div(m.legSpeedMmPerH * (clock - m.legStartClock), 3600);
 }
 
+/** The share of the leg covered (0..1); 0 when not on a leg. */
 function legFraction(m: Mover, clock: number): number {
   if (m.route.length === 0 || m.legSpeedMmPerH === 0) return 0;
   return Math.min(legProgressMm(m, clock) / legLengthMm(m.route[0]), 1);
 }
 
+/** The mover's leg as {hex, next, frac}. */
 function legOf(m: Mover, clock: number): Leg {
   return { hex: m.hex, next: m.route[0], frac: legFraction(m, clock) };
 }
 
-/**
- * Where an element is. With a route that is a leg from hex to hex. Without one, an
- * assault that is not holding (posture 'move') is closing inside its own hex on the
- * enemy next door: it is drawn on the way to that hex's centre, up to the line of
- * contact. The engine does not record which hex is being closed on, so the first
- * enemy-occupied neighbour is taken.
- */
+/** Where an element is: a leg hex→hex; without a route, a closing assault is drawn toward the first enemy-occupied neighbour, up to the contact line. */
 function elementLeg(w: World, el: World['elements'][number], clock: number): Leg {
   const leg = legOf(el, clock);
   if (leg.next !== undefined || el.posture !== 'move' || el.legSpeedMmPerH === 0) return leg;
@@ -104,6 +88,7 @@ function elementLeg(w: World, el: World['elements'][number], clock: number): Leg
   return { hex: el.hex, next: enemy, frac: progress / HEX_STEP_MM };
 }
 
+/** The mm position of a leg: interpolate between hex centres, or toward the map edge on an exit. */
 function positionMm(w: World, leg: Leg): [number, number] {
   const x0 = w.centerXmm[leg.hex] as number;
   const y0 = w.centerYmm[leg.hex] as number;
@@ -118,22 +103,14 @@ function positionMm(w: World, leg: Leg): [number, number] {
   ];
 }
 
-/**
- * When a hex was entered during a step: which one, and at what share of the
- * step (permille). The speed is constant inside a step, so the share is the
- * distance before the centre over the distance covered by the whole step.
- */
+/** Which hex was entered during a step and at what share of it (permille); the speed is constant inside a step. */
 function viaOf(before: Leg, after: Leg): [number, number] {
   if (after.hex === before.hex || before.next !== after.hex) return [-1, 0];
   const travelled = 1 - before.frac + after.frac;
   return [after.hex, travelled <= 0 ? 0 : Math.round((1000 * (1 - before.frac)) / travelled)];
 }
 
-/**
- * One tick boundary. Element rows are
- *   [hex, posture, morale, present, losses, suppression %, x mm, y mm, hex entered, share of the step, flags]
- * runner rows are [element id, order id, x mm, y mm].
- */
+/** One tick boundary: element rows and runner rows, plus contacts, hold time and the outcome byte. */
 function sample(w: World, clock: number, before: Leg[] | null): Record<string, unknown> {
   const e = w.elements.map((el, i) => {
     const after = elementLeg(w, el, clock);
@@ -169,6 +146,7 @@ function eventRow(ev: SimEvent): Record<string, unknown> {
   return rest;
 }
 
+/** Run the demo scenario, sample every tick, write the timeline JSON with the checksum and replay verdict. */
 function main(): void {
   const scenario = villageScenario();
   const samples: Record<string, unknown>[] = [];

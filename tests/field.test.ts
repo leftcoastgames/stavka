@@ -1,15 +1,7 @@
 /**
- * The field lattice (M1.0): the continuous terrain substrate.
- *
- * These tests pin the substrate itself — painting arithmetic, transformation
- * (damage converts, it does not destroy), layer geometry, per-scenario
- * resolution, continuous positions, checksum coverage of every dynamic field
- * bit, and the belligerent policy (the player may command Allied nations only,
- * never an Axis one).
- *
- * Hexes remain in the world as the player aid; these tests hold the M1
- * architecture line by building real scenarios through buildWorld and reading
- * the field off the world, not by poking internals.
+ * The field lattice (M1.0): these tests pin painting arithmetic, transformation (damage converts, it does not
+ * destroy), layer geometry, per-scenario resolution, continuous positions, checksum coverage of every dynamic
+ * bit, and the belligerent policy (Allied commanders only) — by building real scenarios through buildWorld, never poking internals.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';

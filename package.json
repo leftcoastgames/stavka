@@ -12,11 +12,10 @@
     "probe:calibration": "node scripts/probe_calibration.ts",
     "probe:tick": "node scripts/probe_tick.ts",
     "pack": "node src/run/pack.ts",
-    "map": "echo 'STUB: map - the docstring migration is hand-rolled in #1'",
-    "comments": "echo 'STUB: comments - hand-rolled in #1'",
+    "map": "node scripts/projectmap.ts",
     "a11y": "echo 'STUB: a11y - no player surface yet (#2)'",
     "credits": "echo 'STUB: credits - no shipped assets yet (#3)'",
-    "check": "npm run typecheck && npm test && npm run map && npm run comments && npm run a11y && npm run credits"
+    "check": "npm run typecheck && npm test && npm run map && npm run a11y && npm run credits"
   },
   "keywords": [
     "wargame",

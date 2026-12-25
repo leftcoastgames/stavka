@@ -1,5 +1,7 @@
 /**
- * Hex grid (A1): odd-r offset storage, fixed neighbour order, BFS pathing.
+ * Hex grid (A1): odd-r offset storage, the fixed neighbour order, and BFS pathing —
+ * the addressing vocabulary the player sees and the reducer walks, in pure integers.
+ * Distances are hex steps; centres are integer millimetres.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';

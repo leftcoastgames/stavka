@@ -1,21 +1,7 @@
 /**
- * The reducer. `step(world, orders)` is the only entry point that changes the
- * world, and it always advances exactly one scenario tick:
- *
- * Each tick is split into sub-steps of at most 60 s and the whole of every
- * step's phases runs once per sub-step, in the order
- *
- *   arrivals -> orders -> enemy plan -> retry yields -> labour -> movement -> combat
- *   -> recovery -> victory
- *
- * so the battle depends on the clock, not on the tick (A3). Supply and reports
- * run less often, on a cadence counted in ticks, and receive the elapsed time
- * since their last run. Every phase receives the dt it is responsible for, so
- * the formulas hold for any tick size.
- *
- * The labour phase divides the heads of every element between fighting and
- * marching for the sub-step (factory.ts). Movement and combat then read the same
- * plan, so a head never fires in a sub-step it marched in.
+ * The reducer: `step(world, orders)` is the only entry that changes the world and advances exactly
+ * one tick, sub-stepped at 60 s max through arrivals, orders, enemy plan, yields, labour, movement, combat,
+ * recovery, morale and victory — the battle depends on the clock, not the tick (A3), and a head never fires in a sub-step it marched in.
  */
 import type { OrderInput, ReportRow, Side, World } from './types.ts';
 import { PLAYER } from './types.ts';
@@ -29,6 +15,7 @@ import { checkSurrender, moralePhase } from './morale.ts';
 import { alive, effectivenessX1E6, emit, present, stampPositions, suppressionPct } from './world.ts';
 import { DESIGN, div, SUPPRESSION_DECAY_PER_MIN_X1E6, RATION_KCAL_PER_DAY, WATER_ML_PER_DAY } from '../data/norms.ts';
 
+/** Advance the world one tick: sub-step the phases, then supply and report on their cadence. */
 export function step(w: World, orders: OrderInput[] = []): void {
   if (w.over) return;
   const dt = w.scenario.time.baseTickS;
@@ -72,11 +59,7 @@ export function step(w: World, orders: OrderInput[] = []): void {
   }
 }
 
-/**
- * Reinforcements: an element whose arrival time has come marches onto the map, and
- * takes part from this sub-step on. One that arrives into a hex the enemy holds is
- * not on the defensive: it closes on the contact like any attacker.
- */
+/** Reinforcements whose arrival time has come march on and take part; arriving into a held hex closes on the contact. */
 export function arrivalsPhase(w: World, now: number = w.clock): void {
   for (const e of w.elements) {
     if (e.arrived || e.left || now < e.arriveAtS) continue;
@@ -113,18 +96,7 @@ export function supplyPhase(w: World, dt: number, now: number = w.clock + dt): v
 /** One recovery step: a whole simulated minute, whatever the tick (A3). */
 export const RECOVERY_STEP_S = 60;
 
-/**
- * Suppression decays with a half-life (SUPPRESSION_DECAY_HALFLIFE_H). Elapsed
- * seconds accumulate and every whole minute removes
- *   basis × (1 − 2^(−1 min / half-life))
- * from the suppression, so a quiet unit recovers the same whatever dt the
- * reducer hands in. The basis is min(suppressed, effective): the men still
- * able to act are the ones who get the pinned ones moving again, so up to half
- * strength recovery follows the half-life; past half strength recovery shrinks
- * and the element collapses. An element already at zero effectiveness recovers
- * at a floor of a quarter of its strength per half-life so it can rally once
- * the fire lifts.
- */
+/** Suppression decays by half-life minutes on min(suppressed, effective); broken units rally past the contact-aware threshold. */
 export function recoveryPhase(w: World, dt: number, now: number = w.clock): void {
   for (const e of w.elements) {
     e.recoverAccS += dt;
@@ -160,19 +132,7 @@ export function recoveryPhase(w: World, dt: number, now: number = w.clock): void
   }
 }
 
-/**
- * A12: occupy every objective hex for N consecutive turns. Called once per
- * sub-step with the time it covers; `now` is the end of that sub-step, which is
- * when the turn held or the victory becomes true.
- *
- * Two other ways to win came with the scenario pack (VictorySpec), both decided the
- * moment they become true or impossible:
- *   exitUnits   the side wins when every unit listed has left the map, and loses the
- *               moment one of them is destroyed before it gets out;
- *   annihilate  the side wins when no unit of the other side is left on the map, and
- *               loses the moment one of them leaves it.
- * Whatever the kind, a scenario that runs out of time goes to the other side.
- */
+/** A12 victory: hold the objectives N turns, or the pack's exitUnits/annihilate kinds; time expiry hands the win to the other side. */
 export function victoryPhase(w: World, dt: number, now: number = w.clock + dt): void {
   const v = w.scenario.victory;
   if (v.exitUnits !== undefined) {
@@ -198,6 +158,7 @@ export function victoryPhase(w: World, dt: number, now: number = w.clock + dt): 
   if (w.holdX >= v.holdTurns * turnS) decide(w, v.side, `objective hexes held for ${v.holdTurns} turn(s)`, now);
 }
 
+/** End the world with a winner and the reason. */
 function decide(w: World, side: Side, reason: string, now: number): void {
   w.over = true;
   w.winner = side;
@@ -236,6 +197,7 @@ export function situationRows(w: World): ReportRow[] {
   }));
 }
 
+/** Total casualties a side has suffered. */
 export function sideLosses(w: World, side: Side): number {
   let n = 0;
   for (const e of w.elements) if (e.side === side) n += e.casualtyCount;

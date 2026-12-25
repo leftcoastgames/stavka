@@ -1,32 +1,15 @@
 /**
- * NORMS TABLE v1 — STAVKA demo 1 ("The Village")
- * ============================================================
- * A13 decision implemented: researched constants are a first-class
- * data type. Every constant carries exact provenance and keeps ALL
- * candidate values when reliable sources diverge.
- *
- * Carried over from the research deliverable norms-v1.ts with three
- * differences: a registered DESIGN pseudo-source (every candidate must cite
- * a registered source), a selectionNote on each range midpoint, and no
- * tick-conversion helpers (norms-v1.ts converted with floats per tick; the
- * engine converts inside each process with the dt it is given).
- *
- * STATUS LEGEND
- *   'primary'  — figure comes from a period document/regulation (1941-45 era)
- *                or the official vendor table (H3). Full text was retrieved.
- *   'secondary'— modern published book/museum figure. Text retrieved.
- *   'snippet'  — figure visible only in a search-result snippet or quoted
- *                summary; the page itself could not be fetched from this
- *                network. Candidate value recorded, flagged for re-verification.
- *   'derived'  — arithmetic from one or more sourced values (derivation shown
- *                in norms-research-dossier.md).
- *   'design'   — no reliable source found yet. Calibration knob. Must be
- *                marked TUNE in balance discussions.
- *
- * UNITS: physical units (per hour / per day / per man-day). The runtime
- * converts them inside each process (see norms.ts). Never bake tick sizes
- * into stored constants (A3: any tick size must work).
+ * NORMS TABLE v1 — STAVKA demo 1 ("The Village"): the A13 decision — researched constants are a first-class
+ * data type with exact provenance and all divergent candidates kept, carried from norms-v1.ts with three changes:
+ * a registered DESIGN pseudo-source, selectionNotes on range midpoints, and no tick-conversion helpers (A3).
  */
+
+// --- status legend: 'primary' = a period document or the official vendor table, full text retrieved;
+//     'secondary' = a modern published or museum figure, text retrieved; 'snippet' = visible only in a
+//     search snippet or quoted summary, flagged for re-verification; 'derived' = arithmetic from sourced
+//     values (derivation in the dossier); 'design' = no reliable source yet, a TUNE calibration knob.
+//     UNITS: physical (per hour / per day / per man-day); the runtime converts inside each process —
+//     never bake tick sizes into stored constants (A3: any tick size must work).
 
 // ---------- provenance registry ----------
 

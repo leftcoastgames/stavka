@@ -1,21 +1,7 @@
 /**
- * The pack commander: a deterministic policy that reads the world and issues the
- * orders each scenario's intent needs. It is the scenario-pack counterpart of the
- * demo's script.ts, generic over intents instead of one map.
- *
- * Like script.ts it is NOT part of the simulation: it produces an order log, and
- * replaying that log reproduces the battle without the policy (spec §13).
- *
- * One policy, parameterised by an intent:
- *
- *   take     march the nearest idle company to each objective hex, one per hex,
- *            and hold what is taken (the default; mirrors the demo commander)
- *   breakout every idle company marches to the map edge its line of retreat leaves
- *            by, and off it (exitUnits scenarios)
- *   hunt     close with the nearest enemy unit and destroy it (annihilate
- *            scenarios); re-tasks as soon as a target dies or leaves
- *   probe    one company advances to make contact and holds; the others stand by
- *            (the fighting-retreat experiment: the probe applies its own order)
+ * The pack commander: a deterministic policy issuing the orders each scenario's intent needs —
+ * take (nearest idle company per objective), breakout (the focus element off its retreat edge, the rest
+ * covering), hunt (close and destroy), probe (one company forward). Its order log replays without it (spec §13).
  */
 import type { OrderInput, Scenario, World } from '../core/types.ts';
 import { PLAYER, isExit } from '../core/types.ts';
@@ -58,10 +44,12 @@ export function commanderOrders(w: World, policy: CommanderPolicy): OrderInput[]
   }
 }
 
+/** The player's live, present elements. */
 function companies(w: World): World['elements'][number][] {
   return w.elements.filter((e) => e.side === PLAYER && e.directive === 'player' && present(e) > 0 && !e.left);
 }
 
+/** Free for a new order: holding, out of contact, no route, no order in flight. */
 function idle(w: World, e: World['elements'][number], masks: Uint8Array, enemyBit: number): boolean {
   if (e.ineffective || e.posture !== 'hold' || e.route.length > 0) return false;
   if (masks[e.hex] & enemyBit) return false; // in contact: it is fighting, not available
@@ -69,6 +57,7 @@ function idle(w: World, e: World['elements'][number], masks: Uint8Array, enemyBi
   return true;
 }
 
+/** A move order to `to` along the shortest passable path, or null when there is none. */
 function moveOrder(w: World, e: World['elements'][number], to: number): OrderInput | null {
   const path = bfsPath(grid(w), e.hex, to, w.passable, null);
   if (!path || path.length === 0) return null;
@@ -103,8 +92,7 @@ function takeOrders(w: World): OrderInput[] {
   return orders;
 }
 
-/** An objective is spoken for when a friendly element is in it, on its way there,
- *  or has an order to go there in transit. */
+/** An objective is spoken for: a friendly element in it, tasked to it, or with an order to it in transit. */
 function claimed(w: World, hex: number, taken: Set<number>): boolean {
   for (const e of companies(w)) {
     if (e.hex === hex) return true;
@@ -117,8 +105,7 @@ function claimed(w: World, hex: number, taken: Set<number>): boolean {
   return false;
 }
 
-/** breakout: the focus element marches to the map edge and off the field; every
- *  other company closes with the nearest enemy to cover the withdrawal. */
+/** breakout: the focus element marches off its retreat edge; every other company closes with the nearest enemy to cover it. */
 function breakoutOrders(w: World, focus: number): OrderInput[] {
   const orders: OrderInput[] = [];
   const e = w.elements[focus];
