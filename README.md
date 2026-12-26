@@ -10,8 +10,7 @@ decisions and the milestone ladder.
 
 Status: experimental · M1 (the field lattice) landed, M1.1–M1.6 pending
 
-<!-- the docs badge rides here once the ReadTheDocs project exists (#44): -->
-<!-- [![Documentation Status](https://readthedocs.org/projects/stavka-lcg/badge/?version=latest)](https://stavka-lcg.readthedocs.io/en/latest/) -->
+[![Documentation Status](https://readthedocs.org/projects/stavka/badge/?version=latest)](https://stavka.readthedocs.io/en/latest/)
 
 ## Check
 
