@@ -14,6 +14,7 @@ jobs:
     runs-on: ${{ github.event_name == 'workflow_dispatch' && 'self-hosted' || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v7
+      - uses: leftcoastgames/standards/.github/actions/sibling-tools@main
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc

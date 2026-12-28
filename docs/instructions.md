@@ -2,7 +2,7 @@
 
 class: experimental game
 
-gates: tests on, map on, comments on, a11y stub(#2), credits stub(#3)
+gates: tests on, map on, comments on, a11y stub(#2), credits on
 
 **stavka is a human-directed project. The human owner leads and reviews;
 the AI agent (Cline, in VS Code) implements. These rules are
@@ -51,8 +51,10 @@ announcements. The manifest (AGENTS.md §3):
   `comment_lint.py` over every tracked script in CI (the standards-check
   workflow).
 - **a11y stub(#2)** — the engine is headless; no player surface exists.
-- **credits stub(#3)** — no shipped assets yet (the symbol drawings are
-  documented in `LICENSE.ASSETS`).
+- **credits on** — `npm run credits` runs the attribution auditor
+  (`tools/asset_attribution_check.py`) over `LICENSE.ASSETS`: every tracked
+  asset must be documented there, and asset files landing later must be
+  documented to pass.
 
 Nothing is done until `check` is green.
 

@@ -14,7 +14,7 @@
     "pack": "node src/run/pack.ts",
     "map": "node scripts/projectmap.ts",
     "a11y": "echo 'STUB: a11y - no player surface yet (#2)'",
-    "credits": "echo 'STUB: credits - no shipped assets yet (#3)'",
+    "credits": "python3 tools/asset_attribution_check.py",
     "check": "npm run typecheck && npm test && npm run map && npm run a11y && npm run credits"
   },
   "keywords": [
