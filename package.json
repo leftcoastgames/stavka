@@ -13,7 +13,7 @@
     "probe:tick": "node scripts/probe_tick.ts",
     "pack": "node src/run/pack.ts",
     "map": "node scripts/projectmap.ts",
-    "a11y": "echo 'STUB: a11y - no player surface yet (#2)'",
+    "a11y": "python3 tools/markdown_lint.py",
     "credits": "python3 tools/asset_attribution_check.py",
     "check": "npm run typecheck && npm test && npm run map && npm run a11y && npm run credits"
   },
