@@ -50,7 +50,10 @@ announcements. The manifest (AGENTS.md §3):
 - **comments on** — the same docstring audit inside `check`, plus the fleet's
   `comment_lint.py` over every tracked script in CI (the standards-check
   workflow).
-- **a11y stub(#2)** — the engine is headless; no player surface exists.
+- **a11y on** — the markdown a11y rules audit the docs
+  (`tools/markdown_lint.py`: alt text, heading order, links); kit-law lint
+  and axe join when the M1.x player view lands (the generated symbol sheet
+  is the first candidate surface).
 - **credits on** — `npm run credits` runs the attribution auditor
   (`tools/asset_attribution_check.py`) over `LICENSE.ASSETS`: every tracked
   asset must be documented there, and asset files landing later must be
