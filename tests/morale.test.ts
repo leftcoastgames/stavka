@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import {
   buildWorld,
   checksum,
+  hazardRolls,
   moralePhase,
   moraleQualityPermille,
   qualityX1E6,
@@ -408,6 +409,31 @@ describe('surrender when overrun (POWs pinned for M0: captured = destroyed)', ()
       guard = 0;
       while (!w.over && guard++ < 120) step(w);
       assert.equal(a.captured ?? false, false);
+    }
+  });
+});
+
+describe('hazard cadence (A3: per clock minute, whatever the tick)', () => {
+  it('counts the minutes an interval completes', () => {
+    assert.equal(hazardRolls(0, 60), 1);
+    assert.equal(hazardRolls(0, 30), 0);
+    assert.equal(hazardRolls(30, 30), 1);
+    assert.equal(hazardRolls(59, 2), 1);
+    assert.equal(hazardRolls(60, 60), 1);
+    assert.equal(hazardRolls(90, 90), 2);
+    assert.equal(hazardRolls(0, 600), 10);
+  });
+
+  it('an hour of contact is 60 hazard minutes at every sub-step split', () => {
+    for (const stepS of [7, 15, 30, 45, 60, 90]) {
+      let done = 0;
+      let rolls = 0;
+      while (done < 3600) {
+        const s = Math.min(stepS, 3600 - done);
+        rolls += hazardRolls(done, s);
+        done += s;
+      }
+      assert.equal(rolls, 60, `${stepS} s sub-steps`);
     }
   });
 });

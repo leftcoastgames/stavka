@@ -126,16 +126,17 @@ default — high (+15 % quality, 60-min half-life), low (−25 %, 180 min), rout
 - `moraleQualityPermille(s: MoraleState)` — The labour-quality multiplier of a morale state, permille of the suppression quality.
 - `isMoraleActive(e: Element)` — Is the element in a morale state at all? (nominal = no state, no timer)
 - `moraleQualityOf(e: Element)` — The labour-quality multiplier of a morale state, permille (the interface doc above names the states).
-- `moralePhase(w: World, dt: number, now: number = w.clock)` — The morale phase per sub-step: decay, then spawn from conditions, then contagion; whole minutes only, draws after the deterministic work.
+- `moralePhase(w: World, dt: number, now: number = w.clock)` — The morale phase per sub-step: decay every element, then one roll per clock minute the sub-step completes (A3: the rate is per minute, whatever the tick).
+- `hazardRolls(now: number, dt: number)` — How many whole clock minutes the interval (now, now + dt] completes: the hazards roll once per minute, whatever the tick.
 - `decayMorale(w: World, e: Element, dt: number, now: number)` — Half-life decay of the state timer in whole minutes — the same decay whatever the tick (A3).
 - `minuteSurvivalX1E6(halfLifeMin: number)` — 2^(-1/halfLife) as X1E6; the known half-lives are hand-computed integers, others round once and stick.
 - `roundHalfStep(h: number)` — Integer path to round(2^(-1/h)·10^6) — a three-term series, no / or Math.pow in the hot code.
 - `setMorale(w: World, e: Element, state: MoraleState, now: number, cause: string)` — Set a state at full charge; routing needs an escape route, else it is refused.
 - `startRouting(w: World, e: Element, now: number, cause: string)` — Enter the rout: ineffective and out of control, the hex given up at flight speed via the yield machinery.
-- `spawnFromConditions(w: World, dt: number, now: number)` — Per-minute hazards for units in contact: rout past the loss breakpoint, low after a lost engagement, high after a won one.
+- `spawnFromConditions(w: World, now: number)` — One hazard minute for units in contact: rout past the loss breakpoint, low after a lost engagement, high after a won one.
 - `lostFightRecently(w: World, e: Element, now: number)` — A friendly element in this hex yielded or broke within the last minute — this element lost its fight.
 - `wonFightRecently(w: World, e: Element, now: number)` — The engagement in this hex just ended and the element still stands there — the enemy left, so its side won.
-- `contagion(w: World, dt: number, now: number)` — Per-minute chance a nominal element catches a state from each affected adjacent friendly, scaled by its own condition.
+- `contagion(w: World, now: number)` — One hazard minute: the chance a nominal element catches a state from each affected adjacent friendly, scaled by its own condition.
 - `checkSurrender(w: World, now: number = w.clock)` — Surrender: a routing element overrun in its hex with no way out is captured — POWs are pinned, captured = destroyed minus the men.
 
 ## src/core/movement.ts

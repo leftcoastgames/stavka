@@ -58,4 +58,4 @@ export { hash32, rngX1E6, drawX1E6, SALT } from './rng.ts';
 export { FX, idiv } from './int.ts';
 export { DOCTRINES } from './types.ts';
 export type { March, MoraleState } from './types.ts';
-export { moralePhase, decayMorale, setMorale, checkSurrender, moraleQualityPermille } from './morale.ts';
+export { moralePhase, decayMorale, setMorale, checkSurrender, moraleQualityPermille, hazardRolls } from './morale.ts';
