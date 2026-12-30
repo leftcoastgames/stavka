@@ -27,12 +27,20 @@ export function moraleQualityOf(e: Element): number {
   return q;
 }
 
-/** The morale phase per sub-step: decay, then spawn from conditions, then contagion; whole minutes only, draws after the deterministic work. */
+/** The morale phase per sub-step: decay every element, then one roll per clock minute the sub-step completes (A3: the rate is per minute, whatever the tick). */
 export function moralePhase(w: World, dt: number, now: number = w.clock): void {
   if (dt <= 0) return;
   for (const e of w.elements) decayMorale(w, e, dt, now);
-  spawnFromConditions(w, dt, now);
-  contagion(w, dt, now);
+  const rolls = hazardRolls(now, dt);
+  for (let i = 0; i < rolls; i++) {
+    spawnFromConditions(w, now);
+    contagion(w, now);
+  }
+}
+
+/** How many whole clock minutes the interval (now, now + dt] completes: the hazards roll once per minute, whatever the tick. */
+export function hazardRolls(now: number, dt: number): number {
+  return idiv(now + dt, 60) - idiv(now, 60);
 }
 
 /** Half-life decay of the state timer in whole minutes — the same decay whatever the tick (A3). */
@@ -123,9 +131,8 @@ function startRouting(w: World, e: Element, now: number, cause: string): void {
   emit(w, { clock: now, kind: 'Rout', eid: e.id, hex: e.hex, to: target ?? e.hex });
 }
 
-/** Per-minute hazards for units in contact: rout past the loss breakpoint, low after a lost engagement, high after a won one. */
-function spawnFromConditions(w: World, dt: number, now: number): void {
-  const minutes = Math.max(1, idiv(dt, 60));
+/** One hazard minute for units in contact: rout past the loss breakpoint, low after a lost engagement, high after a won one. */
+function spawnFromConditions(w: World, now: number): void {
   const masks = occupancyMasks(w);
   for (const e of w.elements) {
     if (present(e) <= 0 || e.left) continue;
@@ -140,7 +147,7 @@ function spawnFromConditions(w: World, dt: number, now: number): void {
     const overPoints = Math.max(0, lossSharePct - DESIGN.morale.routLossSharePct);
     const multX1E6 = FX + overPoints * DESIGN.morale.routLossSteepnessX1E6;
     const hazard = idiv(DESIGN.morale.routSpawnPerContactMinX1E6 * multX1E6, FX);
-    const pRout = Math.min(FX, hazard * minutes);
+    const pRout = Math.min(FX, hazard);
     if (drawX1E6(pRout, w.seed, now, e.id, SALT.moraleRout)) {
       setMorale(w, e, 'routing', now, 'contact-and-losses');
       continue;
@@ -148,7 +155,7 @@ function spawnFromConditions(w: World, dt: number, now: number): void {
     // low-morale hazard for a unit that just lost its fight (a Withdrawal or
     // Ineffective of an element in its hex last sub-step is the marker we have)
     if (e.morale === 'nominal' && lostFightRecently(w, e, now)) {
-      const pLow = Math.min(FX, DESIGN.morale.lowSpawnPerContactMinX1E6 * minutes);
+      const pLow = Math.min(FX, DESIGN.morale.lowSpawnPerContactMinX1E6);
       if (drawX1E6(pLow, w.seed, now, e.id, SALT.moraleLow)) {
         setMorale(w, e, 'low', now, 'lost-engagement');
       }
@@ -187,9 +194,8 @@ function wonFightRecently(w: World, e: Element, now: number): boolean {
   );
 }
 
-/** Per-minute chance a nominal element catches a state from each affected adjacent friendly, scaled by its own condition. */
-function contagion(w: World, dt: number, now: number): void {
-  const minutes = Math.max(1, idiv(dt, 60));
+/** One hazard minute: the chance a nominal element catches a state from each affected adjacent friendly, scaled by its own condition. */
+function contagion(w: World, now: number): void {
   const g = grid(w);
   const masks = occupancyMasks(w);
   for (const e of w.elements) {
@@ -225,7 +231,7 @@ function contagion(w: World, dt: number, now: number): void {
     const per = DESIGN.morale.contagionPerMinPerSourceX1E6;
     const tryCatch = (sources: number, state: MoraleState, salt: number): void => {
       if (sources <= 0) return;
-      const p = Math.min(FX, idiv(per * sources * minutes * gateX1E6, FX));
+      const p = Math.min(FX, idiv(per * sources * gateX1E6, FX));
       if (drawX1E6(p, w.seed, now, e.id * 31 + sources, salt)) {
         setMorale(w, e, state, now, 'contagion');
       }
