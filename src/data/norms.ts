@@ -319,8 +319,10 @@ export const DESIGN = {
     rubble: { speedPm: 500, coverPm: 1300, sightPm: 400, rangePm: 400 },
   } as Record<MaterialId, { speedPm: number; coverPm: number; sightPm: number; rangePm: number }>,
   /** a cell whose water share is at least this, permille, cannot be crossed on
-   *  foot (a stream or a gorge). Below it the water merely slows (a ford). TUNE. */
-  waterImpassablePermille: 700,
+   *  foot (a stream or a gorge: the legend paints stream at 1000). Below it the
+   *  water merely slows: marsh paints 800 and ford 700, both wadeable. TUNE; it
+   *  must sit strictly between the marsh and the stream recipes. */
+  waterImpassablePermille: 900,
   /** posture: resistance multiplier, permille */
   postureResistPermille: { move: 1000, hold: 1200 } as Record<string, number>,
   /** rations carried at start, days (A7: carried load only) */
