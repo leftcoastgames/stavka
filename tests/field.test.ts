@@ -155,6 +155,22 @@ describe('the field lattice: painting', () => {
     assert.equal(w.field.elevationDm[hillCell], 30, 'a hill hex stands 3 m up');
   });
 
+  it('water stops at the stream, not at the marsh or the ford', () => {
+    const w = buildWorld(
+      tinyScenario({
+        rows: ['swm.'],
+        forces: [force('a', 3, toe(1))],
+      }),
+    );
+    const streamCell = cellNearHexCentre(w, 0, 0);
+    const fordCell = cellNearHexCentre(w, 0, 1);
+    const marshCell = cellNearHexCentre(w, 0, 2);
+    assert.ok(cellImpassable(w.field, streamCell), 'a stream is uncrossable water');
+    assert.ok(!cellImpassable(w.field, fordCell), 'a ford is wadeable');
+    assert.ok(!cellImpassable(w.field, marshCell), 'a marsh is wadeable wet ground');
+    assert.ok(w.field.matWater[marshCell] > w.field.matWater[fordCell], 'the marsh is the wetter ground');
+  });
+
   it('a trench hex paints initial fixed capital', () => {
     const w = buildWorld(tinyScenario({ rows: ['t..'], forces: [force('a', 0, toe(1))] }));
     const cell = cellNearHexCentre(w, 0, 0);
