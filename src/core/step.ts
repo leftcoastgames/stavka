@@ -121,8 +121,8 @@ export function recoveryPhase(w: World, dt: number, now: number = w.clock): void
     // A routing unit's return is its morale state, not this (morale.ts decayMorale).
     if (e.ineffective && e.posture === 'ineffective' && e.morale !== 'routing') {
       const inContact = w.contactHexes.includes(e.hex);
-      // out of contact: one man able to act (X1E6 = FX); in contact: a quarter of strength
-      const threshold = inContact ? idiv(present(e) * FX * DESIGN.rallyEffectivenessPct, 200) : FX;
+      // out of contact: one man able to act (X1E6 = FX); in contact: the rally share of strength
+      const threshold = inContact ? idiv(present(e) * FX * DESIGN.rallyInContactSharePct, 100) : FX;
       if (effectivenessX1E6(e) >= threshold) {
         e.ineffective = false;
         e.posture = 'hold';
