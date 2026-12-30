@@ -242,8 +242,8 @@ export const DESIGN = {
   /** How much of a hex an element may close while the enemy still holds it, as a share
    *  of the centre-to-centre distance (X1E6): the two sides in a hex meet in the middle. */
   contactLineX1E6: 500_000,
-  /** a combat-ineffective element rallies once its effectiveness is back at this share of strength (hysteresis against re-collapsing at once) */
-  rallyEffectivenessPct: 50,
+  /** a combat-ineffective element still in contact rallies once its effectiveness is back at this share of strength; out of contact it rallies as soon as one man can act */
+  rallyInContactSharePct: 25,
   /** ---- Morale, the social contagion (morale-research-dossier.md) ----
    *  Every value here is TUNE; the ORDERINGS are grounded, the magnitudes are calibration. */
   morale: {

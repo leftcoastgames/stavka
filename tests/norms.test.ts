@@ -191,7 +191,7 @@ describe('combat factory calibration', () => {
     assert.ok(DESIGN.meleeOutputX1E6 > 0 && DESIGN.meleeOutputX1E6 < DESIGN.meleeFracX1E6);
     assert.ok(DESIGN.hitCapX1E6 > 0 && DESIGN.hitCapX1E6 <= 1000000);
     assert.equal(DESIGN.combatSubstepMaxS, 60);
-    assert.equal(DESIGN.rallyEffectivenessPct, 50); // a broken unit rallies at half strength, not one minute later
+    assert.equal(DESIGN.rallyInContactSharePct, 25); // in contact a broken unit rallies at a quarter of strength; out of contact, one man able to act
     assert.equal(DESIGN.yieldSpeedPct, 75);
     // the march factory's labour split in contact (design choices, not sourced):
     // half the heads manoeuvre, up to the middle of the hex the enemy holds

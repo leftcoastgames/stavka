@@ -47,7 +47,7 @@ export {
 } from './field.ts';
 export type { EffectiveComposition } from './field.ts';
 export { advance, replayLogged } from './driver.ts';
-export { checksum } from './checksum.ts';
+export { checksum, ELEMENT_DYNAMIC_KEYS, ELEMENT_EXEMPT_KEYS, WORLD_DYNAMIC_KEYS, WORLD_EXEMPT_KEYS } from './checksum.ts';
 export { submitOrder, applyOrder, runnerStartHex } from './orders.ts';
 export { inflictPerLaborHourX1E6, servedWeapons, findClusters, elementsInHex, yieldHex, exitToward } from './combat.ts';
 export { elementSpeedMmPerH, marchSpeedMmPerH, loadFractionX1E6, movementPhase, hexFull } from './movement.ts';

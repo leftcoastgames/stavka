@@ -3,12 +3,99 @@
  * persistent state in a fixed order (element ids ascending, soldiers by index),
  * so the same seed and order log give the same checksum on every machine.
  */
-import type { World } from './types.ts';
+import type { MoraleState, Posture, World } from './types.ts';
 import { idiv } from './int.ts';
 
 const FNV = 16777619;
-const POSTURE_CODE: Record<string, number> = { hold: 0, move: 1, yield: 2, ineffective: 3, retreat: 4 };
-const MORALE_CODE: Record<string, number> = { nominal: 0, high: 1, low: 2, routing: 3 };
+const POSTURE_CODE: Record<Posture, number> = { hold: 0, move: 1, yield: 2, ineffective: 3, retreat: 4 };
+const MORALE_CODE: Record<MoraleState, number> = { nominal: 0, high: 1, low: 2, routing: 3 };
+
+/**
+ * The dynamic state the checksum must see, by key. A field added to Element or World
+ * lands here (or on an exempt list below, with its why) or the coverage test fails:
+ * two worlds that differ only in an unhashed field would share a checksum and replay
+ * verification would pass vacuously.
+ */
+export const ELEMENT_DYNAMIC_KEYS: readonly string[] = [
+  'arrived',
+  'bankedMm',
+  'captured',
+  'casualtyCount',
+  'foodKcalX1E6',
+  'hex',
+  'ineffective',
+  'legSpeedMmPerH',
+  'legStartClock',
+  'left',
+  'melee',
+  'morale',
+  'moraleAccS',
+  'moraleChargeX1E6',
+  'needAccX1E6',
+  'posture',
+  'recoverAccS',
+  'rifleRoundsX1E6',
+  'route',
+  'shortageSeen',
+  'smgRoundsX1E6',
+  'suppressionX1E6',
+  'waterMlX1E6',
+  'xmm',
+  'ymm',
+];
+
+/** Static config and per-run diagnostics the checksum deliberately does not hash: config cannot differ between two runs of one scenario, diagnostics are derived from the last sub-step. */
+export const ELEMENT_EXEMPT_KEYS: readonly string[] = [
+  'arriveAtS',
+  'counts',
+  'directive',
+  'doctrine',
+  'id',
+  'lastAimX1E6',
+  'lastFightHeads',
+  'lastInflictPerLaborHourX1E6',
+  'lastMarch',
+  'lastMarchHeads',
+  'lastResistPermille',
+  'lastVolumeX1E6',
+  'name',
+  'rallyHex',
+  'retreatEdge',
+  'roster',
+  'side',
+  'soldierFirst',
+  'soldierLast',
+];
+
+/** The dynamic world state the checksum must see. */
+export const WORLD_DYNAMIC_KEYS: readonly string[] = [
+  'clock',
+  'contactHexes',
+  'elements',
+  'field',
+  'holdX',
+  'nextOrderId',
+  'over',
+  'planFired',
+  'runners',
+  'soldiers',
+  'tick',
+  'winner',
+];
+
+/** Static build outputs and the event log the checksum deliberately does not hash. */
+export const WORLD_EXEMPT_KEYS: readonly string[] = [
+  'belligerents',
+  'centerXmm',
+  'centerYmm',
+  'cols',
+  'events',
+  'passable',
+  'rows',
+  'scenario',
+  'seed',
+  'terrain',
+];
 
 /** One avalanche step of the FNV-style mix. */
 function mix(h: number, v: number): number {
