@@ -59,7 +59,7 @@ const HEX_BASE: Record<TerrainKind, HexBase> = {
   stream: { ...ZERO_BASE, open: 0, water: 1000 },
   ravine: { ...ZERO_BASE, open: 0, water: 1000 },
   marsh: { ...ZERO_BASE, open: 200, water: 800 },
-  ford: { ...ZERO_BASE, open: 300, water: 700 },
+  ford: { ...ZERO_BASE, open: 167, water: 833 }, // wadeable under the 900 threshold; the composition speed lands exactly on the m0 50 % anchor
   hill: { ...ZERO_BASE, elevDm: 30 },
   trench: { ...ZERO_BASE, trenchX1E6: INITIAL_TRENCH_CELL_X1E6 },
 };

@@ -9,7 +9,8 @@ import { idiv } from './int.ts';
 import { DESIGN, FX, HEX_STEP_MM, INF_MARCH_MM_PER_H, ORDER_RUNNER_MM_PER_H } from '../data/norms.ts';
 import { alive, emit, occupancyMasks, present, qualityX1E6, terrainAt } from './world.ts';
 import { contactLineMm, crewed, deliver, fightHeads, hexBoundaryMm, type LabourPlan, marchable, planLabour } from './factory.ts';
-import { elementXyMm } from './field.ts';
+import { cellImpassable, cellOfMm, elementXyMm, fieldSpeedPermille } from './field.ts';
+import { terrainUnderPermille, footprintDepthMm, footprintFrontageMm } from './footprint.ts';
 import { grid } from './hex.ts';
 import { facingOfLeg } from './footprint.ts';
 
@@ -21,11 +22,11 @@ export interface Mover {
   legSpeedMmPerH: number;
 }
 
-/** The march norm into `hex`, mm per labour-hour: BU-42 × the terrain share; a forced withdrawal is 75 % of BU-42 flat. */
-export function marchNormMmPerH(w: World, hex: number, march: LabourPlan['march']): number {
+/** The march norm, mm per labour-hour: BU-42 × the terrain under the footprint (M1.1c: the coverage-weighted lattice mean replaces the hex legend); a forced withdrawal is 75 % of BU-42 flat. */
+export function marchNormMmPerH(w: World, e: Element, march: LabourPlan['march']): number {
   if (march === 'withdraw') return idiv(INF_MARCH_MM_PER_H * DESIGN.yieldSpeedPct, 100);
-  const pct = DESIGN.terrainSpeedPct[terrainAt(w, hex)] ?? 100;
-  return idiv(INF_MARCH_MM_PER_H * pct, 100);
+  const mean = terrainUnderPermille(w, e, (f, cell) => fieldSpeedPermille(f, cell));
+  return idiv(INF_MARCH_MM_PER_H * mean, 1000);
 }
 
 /** Carried weight as a share of the normative load, X1E6 — 1 for now; weight is a later slice that slows the men. */
@@ -42,8 +43,8 @@ export function marchSpeedMmPerH(w: World, e: Element, plan: LabourPlan): number
   const served = crewed(plan.marchHeads, 1, plan.marchHeads);
   // 2. issue: the march consumes no stock in M0, so it runs at full issue. Calories
   //    are a later slice, and a marching man eats more than a man standing still.
-  // 3. norm, the output of one labour-hour at the normative load: the BU-42 figure x terrain
-  const norm = marchNormMmPerH(w, plan.leg, plan.march);
+  // 3. norm, the output of one labour-hour at the normative load: the BU-42 figure x the ground under the footprint
+  const norm = marchNormMmPerH(w, e, plan.march);
   // output per man per weight fraction, man-mm per hour
   const perHead = idiv(norm * loadFractionX1E6(), FX);
   // gross output per hour, man-mm: served x output per man
@@ -100,7 +101,13 @@ export function advanceMover(
       m.legStartClock = endClock;
       return;
     }
-    if (m.route.length === 0 || progress < legLength) return;
+    if (m.route.length === 0 || progress < legLength) {
+      // M1.1c: the ledger materializes every sub-step — the stored banked is the
+      // true progress, so the position is continuous mid-leg, not a staircase.
+      m.bankedMm = progress;
+      m.legStartClock = endClock;
+      return;
+    }
     m.bankedMm = progress - legLength;
     m.legStartClock = endClock;
     m.route.shift();
@@ -149,7 +156,22 @@ export function movementPhase(w: World, dt: number, startClock: number = w.clock
   const capped = w.scenario.capacityMen !== undefined;
   for (const e of w.elements) {
     const plan = plans ? plans[e.id] : planLabour(w, e, masks);
-    const v = marchSpeedMmPerH(w, e, plan);
+    let v = marchSpeedMmPerH(w, e, plan);
+    // M1.1c: passability is cell-level. The leading edge — the front plus this
+    // sub-step's full march at the BU-42 rate — is probed before the march;
+    // impassable ground parks the march, and says Blocked while it stands blocked.
+    if (v > 0 && plan.march !== 'none' && e.route[0] !== undefined && !isExit(e.route[0])) {
+      const nx = w.centerXmm[e.route[0]] - w.centerXmm[e.hex];
+      const ny = w.centerYmm[e.route[0]] - w.centerYmm[e.hex];
+      const hd = idiv(footprintDepthMm(present(e), footprintFrontageMm(present(e))), 2);
+      const d = hd + idiv(INF_MARCH_MM_PER_H * dt, 3600);
+      const lx = e.xmm + idiv(nx * d, HEX_STEP_MM);
+      const ly = e.ymm + idiv(ny * d, HEX_STEP_MM);
+      if (cellImpassable(w.field, cellOfMm(w.field, lx, ly))) {
+        v = 0;
+        emit(w, { clock: startClock, kind: 'Blocked', eid: e.id, hex: e.hex, reason: 'impassable ground ahead' });
+      }
+    }
     const next = e.route[0];
     const from = e.hex;
     advanceMover(

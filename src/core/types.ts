@@ -437,6 +437,7 @@ export type EventKind =
   | 'OrderIntercepted'
   | 'OrderRefused'
   | 'OrderBlocked'
+  | 'Blocked'
   | 'Contact'
   | 'EngagementEnd'
   | 'Shortage'

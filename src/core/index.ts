@@ -31,6 +31,7 @@ export {
   cellY,
   cellCenterMm,
   cellImpassable,
+  cellOfMm,
   damageCell,
   effectiveComposition,
   elementXyMm,

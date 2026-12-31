@@ -28,20 +28,34 @@ const LINE = 216506; // half a hex: the line of contact
 // --- terrain -----------------------------------------------------------------
 
 describe('the new terrain kinds (scenario pack)', () => {
-  it('rates the march: hill 80 %, trench 70 %, marsh 40 %, ford 50 % of BU-42', () => {
+  it('rates the march on the lattice: forest 60 %, village 70 %, marsh 52 %, ford 50 % of BU-42 (M1.1c)', () => {
+    // the hex anchors retire with the lattice truth (M1.1c): hill and trench painted
+    // open ground with elevation or capital — their march penalties return when
+    // elevation rules (M1.2) and the dig factory (M1.3) land. Marsh's 40 % is
+    // unreachable for wadeable water; its composition reads 52 %. Ford's
+    // composition (833 water) was chosen to hold the 50 % anchor.
     const cases: [string, number][] = [
-      ['h', 80],
-      ['t', 70],
-      ['m', 40],
+      ['f', 60],
+      ['v', 70],
+      ['m', 52],
       ['w', 50],
     ];
     for (const [ch, pct] of cases) {
-      const w = buildWorld(tinyScenario({ rows: [`.${ch}.`], forces: [force('a', 0, COMPANY)] }));
+      const w = buildWorld(tinyScenario({ rows: [`.${ch}.`], forces: [force('a', 1, COMPANY)] }));
       const e = w.elements[0];
       e.posture = 'move';
-      e.route = [1];
+      e.route = [2];
       const v = marchSpeedMmPerH(w, e, planLabour(w, e, new Uint8Array(w.cols * w.rows)));
-      assert.equal(v, (4e6 * pct) / 100, `terrain '${ch}'`);
+      assert.equal(v, Math.floor((4e6 * pct) / 100), `terrain '${ch}'`);
+    }
+    // hill and trench march at the open rate until their rules land
+    for (const ch of ['h', 't']) {
+      const w = buildWorld(tinyScenario({ rows: [`.${ch}.`], forces: [force('a', 1, COMPANY)] }));
+      const e = w.elements[0];
+      e.posture = 'move';
+      e.route = [2];
+      const v = marchSpeedMmPerH(w, e, planLabour(w, e, new Uint8Array(w.cols * w.rows)));
+      assert.equal(v, 4e6, `terrain '${ch}' marches at the open rate until its slice lands`);
     }
   });
 

@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import type { OrderInput } from '../src/core/types.ts';
 import {
   buildWorld,
+  cellImpassable,
+  cellOfMm,
   contactLineMm,
   deliver,
   elementSpeedMmPerH,
@@ -86,12 +88,28 @@ describe('march speed', () => {
     assert.deepEqual(w.elements[0].route, []);
   });
 
-  it('slows down in forest (60 %) and keeps the remainder of the distance', () => {
+  it('slows down in forest: the footprint weights the ground it is crossing (M1.1c)', () => {
     const { w, order } = walker(60, ['.ff.']);
     run(w, 1, order);
-    const arrival = clockWhenIn(w, 1, 60);
-    const forestHexS = SEC_PER_HEX / 0.6; // 649.5 s
-    assert.ok(arrival > forestHexS && arrival <= forestHexS + 60, `${arrival}`);
+    const arrival = clockWhenIn(w, 1, 120);
+    const openHexS = SEC_PER_HEX; // 389.7 s on open ground
+    const forestHexS = SEC_PER_HEX / 0.6; // 649.5 s in pure forest
+    assert.ok(arrival > openHexS + 60, `${arrival}: slower than open ground`);
+    assert.ok(arrival <= forestHexS + 60, `${arrival}: no slower than pure forest`);
+  });
+
+  it('march cost is monotone in the forest share under the footprint (M1.1c)', () => {
+    const hours = (rows: string[]): number => {
+      const w = buildWorld(tinyScenario({ rows, durationS: 3600, forces: [force('a', 0, COMPANY)] }));
+      step(w, [{ eid: 0, kind: 'move', route: [0, 1] }]);
+      while (w.elements[0].hex !== 1 && w.clock < 3600) step(w);
+      return w.clock;
+    };
+    const open = hours(['....']);
+    const edge = hours(['.f..']); // the forest begins in the hex being entered
+    const deep = hours(['.ff.']); // the forest continues past it
+    assert.ok(open < edge, `open ${open} < forest edge ${edge}`);
+    assert.ok(edge <= deep, `edge ${edge} <= deeper forest ${deep}`);
   });
 
   it('moves at 75 % of march speed while yielding, then rallies within a minute of arriving', () => {
@@ -150,21 +168,56 @@ describe('march speed', () => {
     assert.deepEqual(w.elements[0].route, [2, 3]);
   });
 
-  it('the position is march state, and hexAtMm of it is the address all march long (M1.1a)', () => {
+  it('the position is continuous, and the address flips at arrival (M1.1c)', () => {
     const w = buildWorld(tinyScenario({ rows: ['....'], durationS: 3600, forces: [force('a', 0, COMPANY)] }));
     const e = w.elements[0];
     step(w, [{ eid: 0, kind: 'move', route: [0, 1, 2, 3] }]);
+    let crossings = 0;
+    let wasIn = 0;
     let steps = 0;
-    let mismatches = 0;
     while (e.hex !== 3 && steps < 200) {
       step(w);
       steps++;
-      if (hexAtMm(grid(w), e.xmm, e.ymm, HEX_STEP_MM, 250000) !== e.hex) mismatches++;
+      const geo = hexAtMm(grid(w), e.xmm, e.ymm, HEX_STEP_MM, 250000);
+      if (geo !== wasIn) {
+        crossings++;
+        wasIn = geo;
+      }
     }
     assert.equal(e.hex, 3, 'the march completed');
-    assert.equal(mismatches, 0, 'geometry and address agree at every sub-step of the march');
-    // three hexes are 1169.1 s: 19 or 20 ticks of 60 s
-    assert.ok(steps >= 19 && steps <= 20, `${steps} steps for three hexes`);
+    assert.equal(crossings, 3, 'three boundary crossings for three legs');
+    assert.equal(e.xmm, w.centerXmm[3], 'ends at the destination centre');
+  });
+
+  it('impassable painted ground blocks the march at the leading edge (M1.1c)', () => {
+    const w = buildWorld(
+      tinyScenario({
+        rows: ['....'],
+        durationS: 3600,
+        forces: [force('a', 0, COMPANY)],
+        extra: {
+          map: {
+            cols: 4,
+            rows: 1,
+            rowsTerrain: ['....'],
+            legend: { '.': 'open' },
+            layers: [{ kind: 'disc', at: { r: 0, c: 1 }, radiusMm: 120000, material: 'water', weightPermille: 1000 }],
+          },
+        },
+      }),
+    );
+    const e = w.elements[0];
+    step(w, [{ eid: 0, kind: 'move', route: [0, 1, 2] }]);
+    for (let i = 0; i < 12 && e.hex !== 1; i++) step(w);
+    assert.equal(e.hex, 0, 'the water parks the march');
+    assert.ok(e.route.length > 0, 'the route stands, waiting for ground it can walk');
+    const blocked = w.events.filter((x) => x.kind === 'Blocked');
+    assert.ok(blocked.length >= 1, `the blockage is announced (${blocked.length} events)`);
+    assert.equal(blocked[0].eid, 0);
+    // the men are parked on passable ground, short of the water
+    const f = w.field;
+    const probe = cellOfMm(f, e.xmm, e.ymm);
+    assert.equal(cellImpassable(f, probe), false, 'parked on passable ground');
   });
 });
 

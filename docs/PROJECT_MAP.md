@@ -161,7 +161,7 @@ The march factory (A1, A3): marching is labour — the heads are one budget shar
 4 km/h × the terrain share of the hex entered (75 % flat for a forced withdrawal), and the output feeds a millimetre
 ledger that is time-exact for any tick; in contact a held hex cannot be crossed — an assault closes to the line of contact and fights.
 
-- `marchNormMmPerH(w: World, hex: number, march: LabourPlan['march'])` — The march norm into `hex`, mm per labour-hour: BU-42 × the terrain share; a forced withdrawal is 75 % of BU-42 flat.
+- `marchNormMmPerH(w: World, e: Element, march: LabourPlan['march'])` — The march norm, mm per labour-hour: BU-42 × the terrain under the footprint (M1.1c: the coverage-weighted lattice mean replaces the hex legend); a forced withdrawal is 75 % of BU-42 flat.
 - `loadFractionX1E6()` — Carried weight as a share of the normative load, X1E6 — 1 for now; weight is a later slice that slows the men.
 - `marchSpeedMmPerH(w: World, e: Element, plan: LabourPlan)` — Speed right now, mm/h: the march factory's output per hour divided by the heads carried; zero when no heads march.
 - `elementSpeedMmPerH(w: World, e: World['elements'][number], enemies: Uint8Array)` — Speed of an element right now from its state and the occupancy, mm/h.
