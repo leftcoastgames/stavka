@@ -7,6 +7,7 @@ Thumbs.db
 # Machine-generated junk (any stack)
 __pycache__/
 *.pyc
+.zai/
 
 # Run artifacts and logs (regenerable — never tracked)
 nohup.out
