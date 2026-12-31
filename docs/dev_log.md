@@ -94,3 +94,31 @@ Session rulings, changelogs, supersessions. Evidence, not law.
 - Watch: #25's checksum coverage test lists the dynamic keys by name —
   `facing` joins `ELEMENT_DYNAMIC_KEYS` when that rebase lands.
 
+## Entry #5 — 2026-12-31 · the z.ai patch import lands M1.1c (#4)
+
+- The third #4 slice arrived as `stavka-4-march-over-fields.patch`
+  (received into Downloads, filed in `.zai/`), built against the
+  M1.1b tree, and applied cleanly to fresh post-merge main.
+- M1.1c: the march norm is BU-42 times the coverage-weighted terrain
+  mean under the footprint — the stamp gets its first consumer
+  (`terrainUnderPermille` replaces the hex legend). The position is
+  continuous mid-leg (the banked ledger materializes every sub-step;
+  the M1.1a staircase retires), and passability is cell-level: the
+  leading edge probes at half-depth plus one sub-step, and impassable
+  ground parks the march with the new `Blocked` event.
+- Wadeability lands with it (#19): the water threshold rises to 900
+  permille, the ford composition retunes to 833 water so its speed
+  holds the m0 50 % anchor, and the marsh reads 52 %. Hill and trench
+  march at the open rate until M1.2 (elevation) and M1.3 (dig) land.
+- PR #23's wadeability unit test folded into `tests/field.test.ts`
+  (its marsh-wetter assertion inverted: the M1.1c ford crosses the
+  wetter ground, 833 against 800); that PR closes superseded.
+- 253/253 tests (250 + 2 march + 1 folded). `npm run map` reproduced
+  the patch's map copy byte-identically (blob `2aa6f07`) — three
+  imports, three exact reproductions.
+- Follow-up flagged: `src/run/report.ts`'s event-kind switch has no
+  `Blocked` arm, so reports render Blocked events with empty details;
+  a one-line case is owed. #25's key list is untouched by this slice
+  (no new persistent fields).
+
+
