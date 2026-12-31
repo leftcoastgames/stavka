@@ -70,7 +70,7 @@ function main(): void {
   writeFileSync(join(OUT, 'calibration.json'), JSON.stringify(cal, null, 2));
 
   // 5. console summary
-  console.log(`STAVKA M0 — ${scenario.title}: ${outcomeLabel(a.w)} at ${fmtClock(a.w.clock)} (${a.w.tick} ticks)`);
+  console.log(`STAVKA M1 — ${scenario.title}: ${outcomeLabel(a.w)} at ${fmtClock(a.w.clock)} (${a.w.tick} ticks)`);
   console.log(`Losses (irrecoverable): RKKA ${sideLosses(a.w, 0)}, Wehrmacht ${sideLosses(a.w, 1)}`);
   for (const row of situationRows(a.w)) {
     const e = a.w.elements[row.eid];
