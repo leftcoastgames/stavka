@@ -155,6 +155,24 @@ describe('the field lattice: painting', () => {
     assert.equal(w.field.elevationDm[hillCell], 30, 'a hill hex stands 3 m up');
   });
 
+  it('water stops at the stream, not at the marsh or the ford', () => {
+    const w = buildWorld(
+      tinyScenario({
+        rows: ['swm.'],
+        forces: [force('a', 3, toe(1))],
+      }),
+    );
+    const streamCell = cellNearHexCentre(w, 0, 0);
+    const fordCell = cellNearHexCentre(w, 0, 1);
+    const marshCell = cellNearHexCentre(w, 0, 2);
+    assert.ok(cellImpassable(w.field, streamCell), 'a stream is uncrossable water');
+    assert.ok(!cellImpassable(w.field, fordCell), 'a ford is wadeable');
+    assert.ok(!cellImpassable(w.field, marshCell), 'a marsh is wadeable wet ground');
+    // M1.1c retuned the ford wetter than the marsh (833 against 800) so the
+    // crossing speed holds the m0 50 % anchor; both sit under the 900 threshold.
+    assert.ok(w.field.matWater[fordCell] > w.field.matWater[marshCell], 'the ford crossing is the wetter ground');
+  });
+
   it('a trench hex paints initial fixed capital', () => {
     const w = buildWorld(tinyScenario({ rows: ['t..'], forces: [force('a', 0, toe(1))] }));
     const cell = cellNearHexCentre(w, 0, 0);
@@ -307,42 +325,41 @@ describe('the field lattice: resolution and determinism', () => {
       }),
     );
     step(w, [{ eid: 0, kind: 'move', route: [0, 1] }]);
-    const [x0] = [w.centerXmm[0]];
     const x1 = w.centerXmm[1];
-    assert.equal(w.elements[0].xmm, x0, 'starts at its hex centre');
-    let lastX = x0;
+    let lastX = -1;
     let moved = false;
     for (let i = 0; i < 400 && w.elements[0].hex !== 1; i++) {
       step(w);
-      if (w.elements[0].xmm !== lastX) moved = true;
-      // on the eastward leg, x moves monotonically up to the next centre
-      assert.ok(w.elements[0].xmm >= lastX - 1 && w.elements[0].xmm <= x1 + 1, 'x interpolates from centre 0 toward centre 1');
-      lastX = w.elements[0].xmm;
+      const xmm = w.elements[0].xmm;
+      if (lastX >= 0) {
+        if (xmm !== lastX) moved = true;
+        // on the eastward leg, x moves monotonically up to the next centre
+        assert.ok(xmm >= lastX && xmm <= x1, 'x interpolates from centre 0 toward centre 1');
+      }
+      lastX = xmm;
     }
     assert.ok(moved, 'the position moved during the march');
     assert.equal(w.elements[0].hex, 1, 'the march completed');
-    assert.ok(Math.abs(w.elements[0].xmm - x1) <= 1, 'ends at the next hex centre');
+    assert.equal(w.elements[0].xmm, x1, 'ends at the next hex centre');
   });
 
-  it('the march writes the position, and hexAtMm of it is the address all march long (M1.1a)', () => {
+  it('the position is continuous: it crosses the boundary before the address flips (M1.1c)', () => {
     const w = buildWorld(tinyScenario({ rows: ['....'], forces: [force('a', 0, toe(10))] }));
     const e = w.elements[0];
-    step(w, [{ eid: 0, kind: 'move', route: [0, 1, 2, 3] }]);
-    let steps = 0;
-    let jumps = 0;
-    let lastX = e.xmm;
-    while (e.hex !== 3 && steps < 400) {
+    step(w, [{ eid: 0, kind: 'move', route: [0, 1] }]);
+    let crossedAt = -1;
+    let arrivedAt = -1;
+    for (let i = 0; i < 400 && arrivedAt < 0; i++) {
       step(w);
-      steps++;
-      assert.equal(hexAtMm(grid(w), e.xmm, e.ymm, HEX_STEP_MM, 250000), e.hex, 'geometry and address agree at every sub-step');
-      if (e.xmm !== lastX) jumps++;
-      lastX = e.xmm;
+      const geo = hexAtMm(grid(w), e.xmm, e.ymm, HEX_STEP_MM, 250000);
+      if (crossedAt < 0 && e.hex === 0 && geo === 1) crossedAt = w.clock;
+      if (e.hex === 1) arrivedAt = w.clock;
     }
-    assert.equal(e.hex, 3, 'the march completed');
-    assert.equal(e.xmm, w.centerXmm[3], 'a terminating leg ends exactly at the new centre');
-    // the position is a staircase today (the honest M1.1a truth): mid-leg the
-    // banked ledger stays 0, so the position moves only at leg completions.
-    assert.equal(jumps, 3, `three legs, three position updates (saw ${jumps})`);
+    assert.ok(crossedAt > 0 && crossedAt < arrivedAt, `geometry crossed at ${crossedAt}, address flipped at ${arrivedAt}`);
+    // the boundary is half a hex: the crossing lands within a tick of the 194.9 s midpoint
+    assert.ok(crossedAt >= 180 && crossedAt <= 240, `crossed at ${crossedAt}`);
+    assert.equal(e.xmm, w.centerXmm[1], 'a terminating leg ends exactly at the new centre');
+    assert.equal(e.ymm, w.centerYmm[1]);
   });
 });
 
