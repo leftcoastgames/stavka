@@ -51,4 +51,23 @@ Session rulings, changelogs, supersessions. Evidence, not law.
   `tests/` rename had hidden it) — `npm run facts` and the probes work again.
 - One auditor false-positive fixed in passing: demo.ts's multi-line
   `writeFileSync(…)` call read as an undocumented method; the payload now
+
+## Entry #3 — 2026-12-30 · the z.ai patch import lands M1.1a (#4)
+
+- The primary-positions slice of M1.1 came back out of the z.ai
+  workspace as `.zai/stavka-4-primary-positions.patch` (11 files, its
+  base byte-exact against main `8a310ce`). Applied to the
+  `4-primary-positions` branch, gate-verified, and PR'd: the march
+  machinery writes xmm/ymm every sub-step (the stored coordinates are
+  the state), `stampPositions` is deleted, and `hexAtMm` (nearest
+  centre, ties to the lowest index) is the address function of record.
+  The hex keeps the m0 leg-completion timing, so mid-leg positions are
+  a staircase today; the tests pin it.
+- 240/240 tests (235 + 4 hexAtMm + 1 march pin). `npm run map`
+  reproduced the patch's map copy byte-identically (blob `472c6a1`).
+- Housekeeping: `.zai/` joins `.gitignore` (machine-local workspace;
+  the PR #6 precedent).
+- Still open on #4: the analytic footprint plus the compression,
+  sight/LOS and movement-over-fields remainder of M1.1.
+
   builds into a const before the write.
