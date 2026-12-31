@@ -5,7 +5,7 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { bfsPath, centerMm, cubeToOffset, edgeHexes, grid, hexDistance, neighbors, offsetToCube } from '../src/core/hex.ts';
+import { bfsPath, centerMm, cubeToOffset, edgeHexes, grid, hexAtMm, hexDistance, neighbors, offsetToCube } from '../src/core/hex.ts';
 import { HEX_STEP_MM } from '../src/data/norms.ts';
 
 const g5 = { cols: 5, rows: 5, n: 25 };
@@ -59,6 +59,40 @@ describe('hex grid', () => {
     assert.deepEqual(edgeHexes(g5, 'west'), [0, 5, 10, 15, 20]);
     assert.deepEqual(edgeHexes(g5, 'east'), [4, 9, 14, 19, 24]);
     assert.deepEqual(grid(g5), g5);
+  });
+});
+
+describe('hexAtMm (M1.1a: the address function of record)', () => {
+  const edge = 250000;
+
+  it('every hex centre maps to its own hex', () => {
+    for (let i = 0; i < g5.n; i++) {
+      const [x, y] = centerMm(g5, i, HEX_STEP_MM, edge);
+      assert.equal(hexAtMm(g5, x, y, HEX_STEP_MM, edge), i);
+    }
+  });
+
+  it('midpoint between two centres ties to the lowest index; three quarters along is the far hex', () => {
+    const [x0, y0] = centerMm(g5, 0, HEX_STEP_MM, edge);
+    const [x1] = centerMm(g5, 1, HEX_STEP_MM, edge);
+    const mid = Math.floor((x0 + x1) / 2);
+    assert.equal(hexAtMm(g5, mid, y0, HEX_STEP_MM, edge), 0, 'the tie goes to the lower index');
+    assert.equal(hexAtMm(g5, mid + 1, y0, HEX_STEP_MM, edge), 1, 'one millimetre past the tie: the far hex');
+    assert.equal(hexAtMm(g5, Math.floor((x0 + 3 * x1) / 4), y0, HEX_STEP_MM, edge), 1, 'three quarters along');
+    assert.equal(hexAtMm(g5, Math.floor((3 * x0 + x1) / 4), y0, HEX_STEP_MM, edge), 0, 'one quarter along');
+  });
+
+  it('a diagonal pair resolves the same way', () => {
+    const [x5, y5] = centerMm(g5, 5, HEX_STEP_MM, edge); // south-east neighbour: half a step east, 375000 south
+    const mx = Math.floor(x5 / 2);
+    const my = Math.floor(y5 / 2);
+    assert.equal(hexAtMm(g5, mx, my, HEX_STEP_MM, edge), 0, 'the tie goes to the lower index');
+    assert.equal(hexAtMm(g5, x5, y5, HEX_STEP_MM, edge), 5);
+  });
+
+  it('a point off the lattice clamps to the nearest edge hex', () => {
+    assert.equal(hexAtMm(g5, -1000000, 0, HEX_STEP_MM, edge), 0);
+    assert.equal(hexAtMm(g5, 3000000, 2000000, HEX_STEP_MM, edge), 24);
   });
 });
 

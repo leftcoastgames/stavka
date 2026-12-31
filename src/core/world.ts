@@ -6,7 +6,7 @@
 import type { Element, Scenario, SimEvent, SoldierSoA, TerrainKind, World } from './types.ts';
 import { BASE_MATERIALS, BELLIGERENTS, EXIT_EAST, EXIT_WEST, DOCTRINES, IMPASSABLE, PLAYER, TERRAIN_KINDS, isExit } from './types.ts';
 import { centerMm, colOf, grid, type HexGrid } from './hex.ts';
-import { buildField, elementXyMm } from './field.ts';
+import { buildField } from './field.ts';
 import { idiv } from './int.ts';
 import { rngX1E6, SALT } from './rng.ts';
 import { DESIGN, FX, HEX_STEP_MM, RATION_KCAL_PER_DAY, WATER_ML_PER_DAY, WEAPONS } from '../data/norms.ts';
@@ -372,15 +372,6 @@ export function buildWorld(s: Scenario): World {
 
   emit(world, { clock: 0, kind: 'ScenarioStart', eids: world.elements.map((e) => e.id) });
   return world;
-}
-
-/** Refresh every element's xmm/ymm from the march machinery; M1.1 makes position primary and this derived. */
-export function stampPositions(w: World): void {
-  for (const e of w.elements) {
-    const [x, y] = elementXyMm(w, e);
-    e.xmm = x;
-    e.ymm = y;
-  }
 }
 
 /** Draw an index by weight from a uniform draw in [0, FX). */

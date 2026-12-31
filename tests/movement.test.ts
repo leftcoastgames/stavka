@@ -11,6 +11,7 @@ import {
   contactLineMm,
   deliver,
   elementSpeedMmPerH,
+  grid,
   idiv,
   occupancyMasks,
   present,
@@ -19,6 +20,7 @@ import {
   step,
   yieldHex,
 } from '../src/core/index.ts';
+import { hexAtMm } from '../src/core/hex.ts';
 import { FX, HEX_STEP_MM, INF_MARCH_MM_PER_H, WEAPONS } from '../src/data/norms.ts';
 import { COMPANY, force, run, tinyScenario, toe, walksIntoContact } from './helpers.ts';
 
@@ -146,6 +148,23 @@ describe('march speed', () => {
     run(w, 1, new Map([[0, [{ eid: 0, kind: 'move', route: [0, 1, 2, 3] }]]]));
     assert.equal(w.elements[0].hex, 1); // entered, and did not walk on to 2 in the same step
     assert.deepEqual(w.elements[0].route, [2, 3]);
+  });
+
+  it('the position is march state, and hexAtMm of it is the address all march long (M1.1a)', () => {
+    const w = buildWorld(tinyScenario({ rows: ['....'], durationS: 3600, forces: [force('a', 0, COMPANY)] }));
+    const e = w.elements[0];
+    step(w, [{ eid: 0, kind: 'move', route: [0, 1, 2, 3] }]);
+    let steps = 0;
+    let mismatches = 0;
+    while (e.hex !== 3 && steps < 200) {
+      step(w);
+      steps++;
+      if (hexAtMm(grid(w), e.xmm, e.ymm, HEX_STEP_MM, 250000) !== e.hex) mismatches++;
+    }
+    assert.equal(e.hex, 3, 'the march completed');
+    assert.equal(mismatches, 0, 'geometry and address agree at every sub-step of the march');
+    // three hexes are 1169.1 s: 19 or 20 ticks of 60 s
+    assert.ok(steps >= 19 && steps <= 20, `${steps} steps for three hexes`);
   });
 });
 
