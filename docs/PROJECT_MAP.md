@@ -79,7 +79,7 @@ material into its broken counterpart (rubble covers better than standing urban),
 - `fieldCoverPermille(f: FieldState, cell: number)` — Resistance to casualties and suppression of the ground itself, permille.
 - `fieldSightPermille(f: FieldState, cell: number)` — How far the eye reaches over the cell, permille of base sight range.
 - `fieldRangePermille(f: FieldState, cell: number)` — How far direct fire reaches over the cell, permille of stated weapon range.
-- `elementXyMm(w: World, e: Element)` — The element's position in mm: hex centre interpolated toward the next route hex by banked progress (an exit leg is half a step).
+- `elementXyMm(w: World, e: Element)` — The element's position in mm, written by the march machinery every sub-step (M1.1a: the stored xmm/ymm are the position): hex centre interpolated toward the next route hex by banked progress (an exit leg is half a step).
 - `allMaterials()` — All materials, for validation and tests.
 
 ## src/core/hex.ts
@@ -99,6 +99,7 @@ NE, NW, SE, SW — all centres HEX_STEP_MM apart. Pure integer arithmetic throug
 - `bfsPath(g: HexGrid, start: number, goal: number, passable: Uint8Array, avoid: Uint8Array | null)` — Breadth-first shortest path (start exclusive, goal inclusive) honouring passable and avoid; null when none; deterministic order.
 - `edgeHexes(g: HexGrid, edge: 'west' | 'east')` — All hex indices on the given map edge, in index order.
 - `centerMm(g: HexGrid, index: number, stepMm: number, edgeMm: number)` — Centre of a hex in mm, integers. x uses the rounded HEX_STEP so it stays rational.
+- `hexAtMm(g: HexGrid, x: number, y: number, stepMm: number, edgeMm: number)` — The hex containing a point: the nearest centre, whose Voronoi cell over the centre lattice is the hex itself. Ties resolve to the lowest index; a point off the lattice clamps to the nearest edge hex.
 
 ## src/core/index.ts
 
@@ -241,7 +242,6 @@ record from the first day (A11).
 - `onEdge(m: { cols: number; rows: number }, hex: number, edge: 'west' | 'east')` — Is the hex on the given map edge? (The only edges a unit can leave by.)
 - `validateScenario(s: Scenario)` — Checks scenario data and returns a list of problems (empty = valid).
 - `buildWorld(s: Scenario)` — Validate, then build the integer world from scenario data: terrain, field, hex centres, the seeded roster and the elements.
-- `stampPositions(w: World)` — Refresh every element's xmm/ymm from the march machinery; M1.1 makes position primary and this derived.
 - `pickWeighted(weights: number[], uX1E6: number)` — Draw an index by weight from a uniform draw in [0, FX).
 - `meanMarksmanshipX100(w: World, e: Element)` — Mean marksmanship of an element's PRESENT soldiers, times 100 (integer).
 
