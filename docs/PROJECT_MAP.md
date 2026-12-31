@@ -65,6 +65,7 @@ material into its broken counterpart (rubble covers better than standing urban),
 - `buildField(s: Scenario)` — Build the whole field from scenario data: hex bases, then layers in order.
 - `cellX(f: FieldState, cell: number)` — Cell x index of a cell index.
 - `cellY(f: FieldState, cell: number)` — Cell y index of a cell index.
+- `cellOfMm(f: FieldState, x: number, y: number)` — The cell containing a point, clamped to the lattice (the inverse of cellCenterMm).
 - `cellCenterMm(f: FieldState, cell: number)` — Absolute centre of a cell in mm, integers.
 - `layerPointMm(p: LayerPoint, cx: Int32Array, cy: Int32Array, cols: number)` — A layer point in absolute mm: the hex centre plus its offsets.
 - `applyLayer(f: FieldState, layer: LayerSpec, s: Scenario, cx: Int32Array, cy: Int32Array)` — Apply one paint layer. Base recipes have run; layers run in array order.
@@ -81,6 +82,21 @@ material into its broken counterpart (rubble covers better than standing urban),
 - `fieldRangePermille(f: FieldState, cell: number)` — How far direct fire reaches over the cell, permille of stated weapon range.
 - `elementXyMm(w: World, e: Element)` — The element's position in mm, written by the march machinery every sub-step (M1.1a: the stored xmm/ymm are the position): hex centre interpolated toward the next route hex by banked progress (an exit leg is half a step).
 - `allMaterials()` — All materials, for validation and tests.
+
+## src/core/footprint.ts
+
+The analytic footprint (M1.1b, issue #4): a hex-aligned rectangle — frontage across the
+facing, depth into it, area proportional to bodies — stamped onto the lattice as per-cell
+coverage permille. Nothing consumes the stamp yet (M1.1c); the shape values are TUNE.
+
+- `facingOfLeg(g: HexGrid, from: number, to: number)` — Facing of a leg from `from` to `to`, in the neighbours' direction order (E, W, NE, NW, SE, SW); -1 when the two hexes are not adjacent.
+- `footprintFrontageMm(bodies: number)` — Frontage of the footprint, mm: the bodies in line, capped by the doctrinal maximum.
+- `footprintDepthMm(bodies: number, frontage: number)` — Depth of the footprint, mm: the area the bodies fill spread over the frontage, floored at the minimum.
+- `corners(w: World, e: Element)` — The footprint rectangle's four corners in mm, clockwise: centre ± half the frontage across, ± half the depth into the facing.
+- `clipAxis(poly: [number, number][], axis: 0 | 1, bound: number, keepGreater: boolean)` — Clip a convex polygon against `axis <= bound` or `axis >= bound` (Sutherland–Hodgman); points on the boundary are inside, and a crossing edge is cut by integer interpolation.
+- `area2(poly: [number, number][])` — Doubled signed area of a polygon by the shoelace sum; the magnitude is the doubled area in mm².
+- `footprintCoverage(w: World, e: Element)` — The footprint's per-cell coverage, permille of each cell the rectangle covers: the hex-aligned rectangle clipped against the cell square — integer-exact for the clip, corner coordinates rounded to the millimetre.
+- `terrainUnderPermille(w: World, e: Element, perCell: (f: FieldState, cell: number)` — A terrain scalar averaged over the footprint: the coverage-weighted mean of `perCell`. With no coverage (a zero-area footprint) it is the scalar at the position's own cell — the m0 point the lattice slices start from.
 
 ## src/core/hex.ts
 
