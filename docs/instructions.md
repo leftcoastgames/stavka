@@ -2,7 +2,7 @@
 
 class: experimental game
 
-gates: tests on, map on, comments on, a11y stub(#2), credits on
+gates: tests on, map on, comments on, a11y on, credits on
 
 **stavka is a human-directed project. The human owner leads and reviews;
 the AI agent (Cline, in VS Code) implements. These rules are

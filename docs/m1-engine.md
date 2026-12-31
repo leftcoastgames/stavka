@@ -1,6 +1,6 @@
 # STAVKA — M1: the field lattice
 
-The M1 slice replaces the hex grid as the engine of resolution with a **field lattice**: a per-scenario-resolution grid of terrain cells (default 4×4 per hex step) carrying composition weights, elevation, battle damage and trench capital. Hexes survive as a **player aid** — the legend, the orders' addressing vocabulary, the reports — but nothing in the resolution path reads them anymore. It was built by copying M0 whole (all 210 of its tests still pass, unchanged) and swapping the substrate underneath. The M0 tree is not carried in this repository — this slice is self-contained — and the M0-era mechanics remain documented here and in the spec.
+The M1 slice replaces the hex grid as the engine of resolution with a **field lattice**: a per-scenario-resolution grid of terrain cells (default 4×4 per hex step) carrying composition weights, elevation, battle damage and trench capital. Hexes survive as a **player aid** — the legend, the orders' addressing vocabulary, the reports. As built, only the substrate has landed so far: cover and march speed still read the hex legend, and contact, morale and victory remain same-hex, until each consumer swaps onto the lattice (M1.1–M1.6, the design plan's build order). It was built by copying M0 whole (all 210 of its tests still pass, unchanged) and swapping the substrate underneath. The M0 tree is not carried in this repository — this slice is self-contained — and the M0-era mechanics remain documented here and in the spec.
 
 What M1.0 adds, concretely:
 
@@ -70,12 +70,17 @@ Three more commands reproduce every number quoted below:
 ```
 submit the orders
 repeat in sub-steps of at most 60 s, with now = the clock at the start of the sub-step:
+  arrivalsPhase   reinforcements whose clock has come march on
   ordersPhase     runners walk, deliver, or are intercepted
+  enemyPhase      the Wehrmacht plan fires the steps that are due
   retryYields     a pinned or cut-off withdrawal looks again for a way out
   labourPhase     every element's heads are divided between marching and fighting for this sub-step
   movementPhase   the march factory: elements walk their routes
+  stampPositions  the continuous positions follow the march machinery (M1.1 makes them primary)
   combatPhase     the combat factory: one pass in every hex that holds both sides
   recoveryPhase   suppression decays, once per whole simulated minute; rally check
+  moralePhase     morale decay, then the hazard minutes the sub-step completes spawn and spread
+  checkSurrender  a routing unit overrun in place with no way out is captured
   victoryPhase    the objective hold is counted for this sub-step
   stop early if the scenario is over
 supply    on its cadence: rations and water are consumed
@@ -118,7 +123,7 @@ The position in the movement row is sampled at tick ends, so it reads up to one 
 | Decision | In M0 | Where |
 |---|---|---|
 | Spec §1, decision 2: everything is a Process | The combat factory and the march factory resolve through the same functions; an element's heads are one labour budget per sub-step | `factory.ts`, `combat.ts`, `movement.ts` |
-| A1 Hexes | Pointy-top hexes, odd rows shifted east, 250 m edge, 433,013 mm from centre to centre | `hex.ts` |
+| A1 Hexes | Pointy-top hexes, odd rows shifted east, 250 m edge, 433,013 mm from centre to centres | `hex.ts` |
 | A2 Contact in the same hex | A cluster is a hex with men of both sides. No fire is exchanged before that. A hex the enemy holds is not crossed: an attacker closes to the line of contact and fights | `combat.ts`, `movement.ts` |
 | A3 Scenario-chosen tick | The tick is scenario data. Sub-steps of at most 60 s; movement keeps exact progress | `step.ts`, `movement.ts` |
 | A4 Cluster resolution | Each element has an expected number of casualties it inflicts per labour-hour and a resistance per labour-hour | `combat.ts`, `world.ts` |
@@ -283,21 +288,21 @@ The commander is `commanderIntent` in `src/run/script.ts`: it sends the opening 
 |---|---|
 | Outcome | RKKA (the player) victory at T+6h29, after 389 ticks |
 | Irrecoverable losses | RKKA 0, Wehrmacht 13 |
-| Final checksum | `cdbbdd3b9b4ad2d6` |
-| Replay from the order log, 7 orders | `cdbbdd3b9b4ad2d6`, all checkpoints identical |
-| A separate process | `cdbbdd3b9b4ad2d6` |
+| Final checksum | `7971f17f91e4b813` |
+| Replay from the order log, 7 orders | `7971f17f91e4b813`, all checkpoints identical |
+| A separate process | `7971f17f91e4b813` |
 
-(The checksum moved from `02425e069d5cde34` and the victory from T+6h27 when the assault fix landed: a unit whose route *ends* in the enemy's hex used to fight with everyone from the moment it stepped in, while a unit passing through closed with half its heads. That contradicted the labour-split rule, so both close now — see `test/pack-engine.test.ts`. The Wehrmacht's losses did not change: 13.)
+(The checksum moved from `02425e069d5cde34` and the victory from T+6h27 when the assault fix landed: a unit whose route *ends* in the enemy's hex used to fight with everyone from the moment it stepped in, while a unit passing through closed with half its heads. That contradicted the labour-split rule, so both close now — see `test/pack-engine.test.ts`. The Wehrmacht's losses did not change: 13. It moved again in M1.0, when the field lattice and the continuous positions entered the hash: `cdbbdd3b9b4ad2d6` became `7971f17f91e4b813`, the outcome unchanged.)
 
 How it unfolds:
 
-- T+0h22. 1st and 2nd Rifle Companies close with 1. Zug at the crossroads. Each gives half its heads to closing and half to fire — the assault fix closed the old gap between a route that ends in the enemy's hex and one that runs on through it. At T+1h05 1. Zug is combat-ineffective, having lost 3 men, and withdraws south. It loses a fourth man on the way out.
-- T+1h19. 2nd and 3rd Rifle Companies reach the east end of the village, each with half a hex of the crossroads already behind it. 2. Zug yields at T+2h16 after losing 1 man.
-- T+2h30. Both companies turn north. 3. Zug yields the north village at T+3h27 after losing 8.
-- T+4h18. 2nd Rifle Company walks into the hex 3. Zug withdrew to, and 3. Zug withdraws again.
-- T+5h27 and T+6h27. The first and second turns of holding all three objectives. Victory.
+- T+0h22. 1st and 2nd Rifle Companies close with 1. Zug at the crossroads. Each gives half its heads to closing and half to fire — the assault fix closed the old gap between a route that ends in the enemy's hex and one that runs on through it. At T+1h06 1. Zug is combat-ineffective, having lost 3 men, and withdraws south to hex 18. It loses a fourth man on the way out.
+- T+1h20. 2nd and 3rd Rifle Companies reach the east end of the village, each with half a hex of the crossroads already behind it. 2. Zug yields at T+2h17 after losing 1 man, and both companies catch high morale off the won fight at T+2h26.
+- T+2h31. Both companies turn north. 3. Zug yields the north village at T+3h29 after losing 8.
+- T+4h20. 2nd Rifle Company walks into the hex 3. Zug withdrew to, and 3. Zug withdraws again.
+- T+5h29 and T+6h29. The first and second turns of holding all three objectives. Victory.
 
-In all, 2nd and 3rd Rifle Companies each spend 17 minutes closing with 55 heads while the other 55 fire. 1. Zug and 2. Zug are effective again at T+5h22 and T+6h11. 3. Zug is still 82 % suppressed when the battle ends.
+In all, 2nd and 3rd Rifle Companies each spend 17 minutes closing with 55 heads while the other 55 fire. 1. Zug and 2. Zug are effective again at T+3h10 and T+3h50. 3. Zug is still 82 % suppressed when the battle ends.
 
 The player's losses are zero because nothing fires at a unit until it shares a hex with the enemy. That is the first limitation below.
 
@@ -347,7 +352,6 @@ None of these has a source. Each is a calibration choice and belongs in any bala
 | Labour split of the fighting retreat | 50 % of the heads march out, the rest fire (the closing rule in reverse) |
 | Line of contact | An element closes up to half a hex into a hex the enemy holds; there every head fights |
 | March load | The normative load: the load fraction is 1, weight is not modelled |
-| Rally | Effective again at 50 % of strength |
 | Terrain speed | Open, road, bridge 100 %; hill 80 %; village, trench 70 %; forest 60 %; ford 50 %; marsh 40 % |
 | Terrain resistance | Open, road, bridge, marsh, ford 1000; forest, village 1150; hill 1250; trench 1700 |
 | Posture resistance | Moving (moving, retreating, yielding) 1000; holding 1200 |
@@ -406,7 +410,8 @@ The research file itself is unchanged.
 | File | Tests | Covers |
 |---|---:|---|
 | `combat.test.ts` | 29 | Clusters, the reference duel, assaults, ammunition and the melee fallback, who can fire, the labour budget in a fight, yielding, recovery |
-| `determinism.test.ts` | 15 | Same seed, checksum sensitivity to every field, replay, separate process, tick adaptability: the demo from one order log is the same battle at every tick |
+| `determinism.test.ts` | 14 | Same seed, checksum sensitivity to every field, replay, separate process, tick adaptability: the demo from one order log is the same battle at every tick |
+| `field.test.ts` | 25 | Painting, transformation, per-scenario resolution, continuous positions, the checksum sees the field, the belligerent policy |
 | `pack-engine.test.ts` | 22 | The pack's engine rules: new terrain, the assault fix, arrivals, leaving the map, the enemy plan, exit and annihilation victory, hex capacity, validation, checksum, the report |
 | `retreat.test.ts` | 9 | The fightingRetreat doctrine: refusal without training, the split, no line-of-contact cap, speed vs flight, a blocked way out, breaking mid-retreat, replay, tick robustness, the effectiveness ladder |
 | `pack.test.ts` | 17 | The pack as scenarios: all valid, deterministic, replayed from the log, robust at 120 s, and each shows the behaviour it was built for |
@@ -415,9 +420,10 @@ The research file itself is unchanged.
 | `orders.test.ts` | 14 | Latency, cut-off units, what a delivered order does |
 | `world.test.ts` | 12 | Validation, the soldier roster, resistance and effectiveness, who may be ordered |
 | `movement.test.ts` | 12 | March speed, terrain, suppression, contact, the labour split in contact |
+| `morale.test.ts` | 21 | The states and their multipliers, half-life decay, spawning from contact and losses, no rout without a way out, gated contagion, routing, surrender, the hazard cadence |
 | `hex.test.ts` | 9 | The grid and pathing |
 | `victory.test.ts`, `rng.test.ts` | 7 each | Holding objectives; the hash draws and their uniformity |
 | `discipline.test.ts` | 4 | No raw division, no inexact `Math` members, no wall clock, no hash-map iteration, no fractional literals in the simulation sources |
 | `int.test.ts` | 3 | Fixed-point division |
 
-189 tests in 15 files.
+235 tests in 17 files.
