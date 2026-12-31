@@ -12,7 +12,7 @@ import { movementPhase } from './movement.ts';
 import { ordersPhase, submitOrder } from './orders.ts';
 import { enemyPhase } from './plan.ts';
 import { checkSurrender, moralePhase } from './morale.ts';
-import { alive, effectivenessX1E6, emit, present, stampPositions, suppressionPct } from './world.ts';
+import { alive, effectivenessX1E6, emit, present, suppressionPct } from './world.ts';
 import { DESIGN, div, SUPPRESSION_DECAY_PER_MIN_X1E6, RATION_KCAL_PER_DAY, WATER_ML_PER_DAY } from '../data/norms.ts';
 
 /** Advance the world one tick: sub-step the phases, then supply and report on their cadence. */
@@ -34,7 +34,6 @@ export function step(w: World, orders: OrderInput[] = []): void {
     retryYields(w, now);
     const labour = labourPhase(w, now);
     movementPhase(w, sdt, now, labour);
-    stampPositions(w); // continuous positions track the march machinery (M1.0; M1.1 inverts this)
     combatPhase(w, sdt, now, labour);
     recoveryPhase(w, sdt, now);
     moralePhase(w, sdt, now);

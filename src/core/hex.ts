@@ -114,3 +114,20 @@ export function centerMm(g: HexGrid, index: number, stepMm: number, edgeMm: numb
   const y = idiv(edgeMm * 3 * r, 2);
   return [x, y];
 }
+
+/** The hex containing a point: the nearest centre, whose Voronoi cell over the centre lattice is the hex itself. Ties resolve to the lowest index; a point off the lattice clamps to the nearest edge hex. */
+export function hexAtMm(g: HexGrid, x: number, y: number, stepMm: number, edgeMm: number): number {
+  let best = 0;
+  let bestD = Number.MAX_SAFE_INTEGER;
+  for (let h = 0; h < g.n; h++) {
+    const [cx, cy] = centerMm(g, h, stepMm, edgeMm);
+    const dx = cx - x;
+    const dy = cy - y;
+    const d = dx * dx + dy * dy;
+    if (d < bestD) {
+      bestD = d;
+      best = h;
+    }
+  }
+  return best;
+}

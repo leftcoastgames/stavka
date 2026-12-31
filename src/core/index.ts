@@ -25,7 +25,6 @@ export {
   grid,
 } from './world.ts';
 export { step, arrivalsPhase, situationRows, sideLosses, supplyPhase, recoveryPhase, victoryPhase, objectiveHeld, RECOVERY_STEP_S } from './step.ts';
-export { stampPositions } from './world.ts';
 export {
   buildField,
   cellX,

@@ -14,17 +14,17 @@ import {
   cellImpassable,
   damageCell,
   effectiveComposition,
-  elementXyMm,
   fieldCoverPermille,
   fieldRangePermille,
   fieldSightPermille,
   fieldSpeedPermille,
+  grid,
   paintCell,
   stripWithinM,
-  stampPositions,
   step,
   validateScenario,
 } from '../src/core/index.ts';
+import { hexAtMm } from '../src/core/hex.ts';
 import { COMPANY, force, run, tinyScenario, toe } from './helpers.ts';
 import { DESIGN, HEX_STEP_MM } from '../src/data/norms.ts';
 
@@ -314,7 +314,6 @@ describe('the field lattice: resolution and determinism', () => {
     let moved = false;
     for (let i = 0; i < 400 && w.elements[0].hex !== 1; i++) {
       step(w);
-      stampPositions(w);
       if (w.elements[0].xmm !== lastX) moved = true;
       // on the eastward leg, x moves monotonically up to the next centre
       assert.ok(w.elements[0].xmm >= lastX - 1 && w.elements[0].xmm <= x1 + 1, 'x interpolates from centre 0 toward centre 1');
@@ -325,15 +324,25 @@ describe('the field lattice: resolution and determinism', () => {
     assert.ok(Math.abs(w.elements[0].xmm - x1) <= 1, 'ends at the next hex centre');
   });
 
-  it('elementXyMm and the stamped position agree', () => {
+  it('the march writes the position, and hexAtMm of it is the address all march long (M1.1a)', () => {
     const w = buildWorld(tinyScenario({ rows: ['....'], forces: [force('a', 0, toe(10))] }));
+    const e = w.elements[0];
     step(w, [{ eid: 0, kind: 'move', route: [0, 1, 2, 3] }]);
-    for (let i = 0; i < 60; i++) {
+    let steps = 0;
+    let jumps = 0;
+    let lastX = e.xmm;
+    while (e.hex !== 3 && steps < 400) {
       step(w);
-      const [x, y] = elementXyMm(w, w.elements[0]);
-      assert.equal(x, w.elements[0].xmm);
-      assert.equal(y, w.elements[0].ymm);
+      steps++;
+      assert.equal(hexAtMm(grid(w), e.xmm, e.ymm, HEX_STEP_MM, 250000), e.hex, 'geometry and address agree at every sub-step');
+      if (e.xmm !== lastX) jumps++;
+      lastX = e.xmm;
     }
+    assert.equal(e.hex, 3, 'the march completed');
+    assert.equal(e.xmm, w.centerXmm[3], 'a terminating leg ends exactly at the new centre');
+    // the position is a staircase today (the honest M1.1a truth): mid-leg the
+    // banked ledger stays 0, so the position moves only at leg completions.
+    assert.equal(jumps, 3, `three legs, three position updates (saw ${jumps})`);
   });
 });
 

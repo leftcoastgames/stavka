@@ -345,8 +345,10 @@ export interface Element {
 
   hex: number;
   posture: Posture;
-  /** continuous position, mm (derived from the march machinery until M1.1
-   *  makes position primary; the checksum sees it because it moves with banked) */
+  /** continuous position, mm — the state the march machinery writes every
+   *  sub-step (M1.1a); the address `hex` still flips when a leg completes,
+   *  not when the position crosses into the next hex. The checksum sees it
+   *  because it moves with banked */
   xmm: number;
   ymm: number;
   /** remaining hexes to visit; route[0] is the hex being entered */

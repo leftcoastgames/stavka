@@ -355,7 +355,7 @@ export function fieldRangePermille(f: FieldState, cell: number): number {
   );
 }
 
-/** The element's position in mm: hex centre interpolated toward the next route hex by banked progress (an exit leg is half a step). */
+/** The element's position in mm, written by the march machinery every sub-step (M1.1a: the stored xmm/ymm are the position): hex centre interpolated toward the next route hex by banked progress (an exit leg is half a step). */
 export function elementXyMm(w: World, e: Element): [number, number] {
   const g = grid(w);
   const [x0, y0] = centerMm(g, e.hex, HEX_STEP_MM, w.scenario.hexEdgeMm);

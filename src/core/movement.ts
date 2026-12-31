@@ -9,6 +9,7 @@ import { idiv } from './int.ts';
 import { DESIGN, FX, HEX_STEP_MM, INF_MARCH_MM_PER_H, ORDER_RUNNER_MM_PER_H } from '../data/norms.ts';
 import { alive, emit, occupancyMasks, present, qualityX1E6, terrainAt } from './world.ts';
 import { contactLineMm, crewed, deliver, fightHeads, hexBoundaryMm, type LabourPlan, marchable, planLabour } from './factory.ts';
+import { elementXyMm } from './field.ts';
 
 export interface Mover {
   hex: number;
@@ -185,6 +186,12 @@ export function movementPhase(w: World, dt: number, startClock: number = w.clock
       // Withdrawal complete: stays out of the fight until it has rallied.
       e.posture = 'ineffective';
     }
+    // M1.1a: the march machinery owns the position. The stored xmm/ymm are the
+    // state; `hex` is the address, and it keeps the m0 timing — it flips when
+    // the leg completes, not when the position crosses into the next hex.
+    const [px, py] = elementXyMm(w, e);
+    e.xmm = px;
+    e.ymm = py;
   }
 }
 
