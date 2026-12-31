@@ -47,6 +47,7 @@ function pass(w: World, seed: number): number {
     h = mix(h, e.xmm);
     h = mix(h, e.ymm);
     h = mix(h, POSTURE_CODE[e.posture]);
+    h = mix(h, e.facing);
     h = mix(h, e.casualtyCount);
     h = mix(h, e.route.length);
     for (const r of e.route) h = mix(h, r);

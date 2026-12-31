@@ -10,6 +10,8 @@ import { DESIGN, FX, HEX_STEP_MM, INF_MARCH_MM_PER_H, ORDER_RUNNER_MM_PER_H } fr
 import { alive, emit, occupancyMasks, present, qualityX1E6, terrainAt } from './world.ts';
 import { contactLineMm, crewed, deliver, fightHeads, hexBoundaryMm, type LabourPlan, marchable, planLabour } from './factory.ts';
 import { elementXyMm } from './field.ts';
+import { grid } from './hex.ts';
+import { facingOfLeg } from './footprint.ts';
 
 export interface Mover {
   hex: number;
@@ -192,6 +194,11 @@ export function movementPhase(w: World, dt: number, startClock: number = w.clock
     const [px, py] = elementXyMm(w, e);
     e.xmm = px;
     e.ymm = py;
+    // M1.1b: the front follows the leg while marching; a hold keeps the last facing.
+    if (plan.march !== 'none' && e.route[0] !== undefined && !isExit(e.route[0])) {
+      const f = facingOfLeg(grid(w), e.hex, e.route[0]);
+      if (f >= 0) e.facing = f;
+    }
   }
 }
 

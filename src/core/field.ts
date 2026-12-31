@@ -151,6 +151,13 @@ export function cellY(f: FieldState, cell: number): number {
   return idiv(cell - (cell % f.cols), f.cols);
 }
 
+/** The cell containing a point, clamped to the lattice (the inverse of cellCenterMm). */
+export function cellOfMm(f: FieldState, x: number, y: number): number {
+  const c = Math.max(0, Math.min(f.cols - 1, idiv(x - f.minX, f.cellEdgeMm)));
+  const r = Math.max(0, Math.min(f.rows - 1, idiv(y - f.minY, f.cellEdgeMm)));
+  return r * f.cols + c;
+}
+
 /** Absolute centre of a cell in mm, integers. */
 export function cellCenterMm(f: FieldState, cell: number): [number, number] {
   return [
