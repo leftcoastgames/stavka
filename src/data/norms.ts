@@ -244,6 +244,17 @@ export const DESIGN = {
   contactLineX1E6: 500_000,
   /** a combat-ineffective element rallies once its effectiveness is back at this share of strength (hysteresis against re-collapsing at once) */
   rallyEffectivenessPct: 50,
+  /** ---- The analytic footprint (M1.1b): a hex-aligned rectangle, area ∝ bodies ----
+   *  All TUNE: the BU-42 deployed-interval research has not been run
+   *  (decisions.md 2026-12-31). 2 m of front per rifleman in line, capped at
+   *  300 m for a company; 40 m² per body fills the depth, floored at 10 m.
+   *  Nothing consumes the stamp yet (M1.1c moves terrain scalars onto it). */
+  footprint: {
+    frontagePerBodyMm: 2000,
+    maxFrontageMm: 300000,
+    minDepthMm: 10000,
+    areaPerBodyMm2: 40000000,
+  } as const,
   /** ---- Morale, the social contagion (morale-research-dossier.md) ----
    *  Every value here is TUNE; the ORDERINGS are grounded, the magnitudes are calibration. */
   morale: {

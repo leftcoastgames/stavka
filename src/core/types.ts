@@ -345,6 +345,10 @@ export interface Element {
 
   hex: number;
   posture: Posture;
+  /** the direction the front points, in the neighbours' order (E, W, NE, NW, SE,
+   *  SW); it follows the leg while marching and holds otherwise (M1.1b; the
+   *  footprint shapes it sizes are TUNE pending research) */
+  facing: number;
   /** continuous position, mm — the state the march machinery writes every
    *  sub-step (M1.1a); the address `hex` still flips when a leg completes,
    *  not when the position crosses into the next hex. The checksum sees it
