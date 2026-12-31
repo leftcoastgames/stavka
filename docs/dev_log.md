@@ -71,3 +71,26 @@ Session rulings, changelogs, supersessions. Evidence, not law.
   sight/LOS and movement-over-fields remainder of M1.1.
 
   builds into a const before the write.
+
+## Entry #4 — 2026-12-31 · the z.ai patch import lands M1.1b (#4)
+
+- The second #4 slice arrived as `stavka-4-footprints.patch` out of the
+  z.ai workspace (received into Downloads, filed in `.zai/`). Built
+  against the M1.1a tree, it applied cleanly to the fresh post-merge
+  main (`git apply --3way`) on the new issue branch.
+- The analytic footprint (M1.1b): `facing` joins the Element as
+  persistent world state (it follows the leg while marching, holds
+  otherwise, and the checksum mixes it), and `src/core/footprint.ts`
+  stamps a hex-aligned rectangle (frontage across the facing, depth
+  into it, area proportional to bodies) as per-cell coverage permille
+  through an integer-exact Sutherland–Hodgman clip.
+  `terrainUnderPermille` is the coverage-weighted mean nothing consumes
+  yet (M1.1c moves the terrain scalars onto the stamp).
+- `DESIGN.footprint` is TUNE: 2 m of front per body in line, a 300 m
+  company cap, 40 m² per body, a 10 m depth floor — the BU-42
+  deployed-interval research has not run.
+- 250/250 tests (240 + 10 footprint). `npm run map` reproduced the
+  patch's map copy byte-identically (blob `f91e0d5`).
+- Watch: #25's checksum coverage test lists the dynamic keys by name —
+  `facing` joins `ELEMENT_DYNAMIC_KEYS` when that rebase lands.
+
