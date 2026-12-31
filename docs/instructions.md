@@ -40,7 +40,7 @@ wrong — surface the conflict, never guess.
 
 ## 2. The check verb
 
-`npm run check` — typecheck, the 250-test battery, then the gate
+`npm run check` — typecheck, the 253-test battery, then the gate
 announcements. The manifest (AGENTS.md §3):
 
 - **tests on** — `npm test`: `node --test` over `tests/`, 235 tests.
