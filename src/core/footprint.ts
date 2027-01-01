@@ -37,10 +37,25 @@ export function facingOfLeg(g: HexGrid, from: number, to: number): number {
   return -1;
 }
 
-/** Frontage of the footprint, mm: the bodies in line, capped by the doctrinal maximum. */
-export function footprintFrontageMm(bodies: number): number {
+/** Frontage of the firing line, mm: the bodies in line, capped by the doctrinal maximum. */
+export function footprintLineFrontageMm(bodies: number): number {
   const f = bodies * DESIGN.footprint.frontagePerBodyMm;
   return Math.min(DESIGN.footprint.maxFrontageMm, f);
+}
+
+/** Frontage of the march blob, mm: 40 m wide at this hex scale (TUNE). */
+export function footprintColumnFrontageMm(): number {
+  return DESIGN.footprint.columnFrontageMm;
+}
+
+/** The footprint's shape: 'line' once the compression walk has covered the firing line's frontage, 'march' (the column) before that. */
+export function footprintShapeOf(bodies: number, compressionMm: number): 'march' | 'line' {
+  return compressionMm >= footprintLineFrontageMm(bodies) ? 'line' : 'march';
+}
+
+/** Frontage of the footprint, mm, by shape: the line's front, or the column's files. */
+export function footprintFrontageMm(bodies: number, shape: 'march' | 'line'): number {
+  return shape === 'line' ? footprintLineFrontageMm(bodies) : footprintColumnFrontageMm();
 }
 
 /** Depth of the footprint, mm: the area the bodies fill spread over the frontage, floored at the minimum. */
@@ -53,7 +68,8 @@ export function footprintDepthMm(bodies: number, frontage: number): number {
 /** The footprint rectangle's four corners in mm, clockwise: centre ± half the frontage across, ± half the depth into the facing. */
 function corners(w: World, e: Element): [number, number][] {
   const bodies = present(e);
-  const frontage = footprintFrontageMm(bodies);
+  const shape = footprintShapeOf(bodies, e.compressionMm);
+  const frontage = footprintFrontageMm(bodies, shape);
   const depth = footprintDepthMm(bodies, frontage);
   const axis = AXIS_OF[e.facing] ?? 0;
   const [ux, uy] = U[axis];

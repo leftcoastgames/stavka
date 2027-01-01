@@ -10,9 +10,8 @@ import { DESIGN, FX, HEX_STEP_MM, INF_MARCH_MM_PER_H, ORDER_RUNNER_MM_PER_H } fr
 import { alive, emit, occupancyMasks, present, qualityX1E6, terrainAt } from './world.ts';
 import { contactLineMm, crewed, deliver, fightHeads, hexBoundaryMm, type LabourPlan, marchable, planLabour } from './factory.ts';
 import { cellImpassable, cellOfMm, elementXyMm, fieldSpeedPermille } from './field.ts';
-import { terrainUnderPermille, footprintDepthMm, footprintFrontageMm } from './footprint.ts';
+import { terrainUnderPermille, footprintDepthMm, footprintFrontageMm, footprintLineFrontageMm, footprintShapeOf, facingOfLeg } from './footprint.ts';
 import { grid } from './hex.ts';
-import { facingOfLeg } from './footprint.ts';
 
 export interface Mover {
   hex: number;
@@ -163,7 +162,7 @@ export function movementPhase(w: World, dt: number, startClock: number = w.clock
     if (v > 0 && plan.march !== 'none' && e.route[0] !== undefined && !isExit(e.route[0])) {
       const nx = w.centerXmm[e.route[0]] - w.centerXmm[e.hex];
       const ny = w.centerYmm[e.route[0]] - w.centerYmm[e.hex];
-      const hd = idiv(footprintDepthMm(present(e), footprintFrontageMm(present(e))), 2);
+      const hd = idiv(footprintDepthMm(present(e), footprintFrontageMm(present(e), footprintShapeOf(present(e), e.compressionMm))), 2);
       const d = hd + idiv(INF_MARCH_MM_PER_H * dt, 3600);
       const lx = e.xmm + idiv(nx * d, HEX_STEP_MM);
       const ly = e.ymm + idiv(ny * d, HEX_STEP_MM);
@@ -220,6 +219,18 @@ export function movementPhase(w: World, dt: number, startClock: number = w.clock
     if (plan.march !== 'none' && e.route[0] !== undefined && !isExit(e.route[0])) {
       const f = facingOfLeg(grid(w), e.hex, e.route[0]);
       if (f >= 0) e.facing = f;
+    }
+    // M1.1d: the compression walk. In contact the deploying bodies keep walking
+    // into the firing line — in place for a hold, into the ground for a close —
+    // at the march speed of the deploying heads; marching out of contact falls
+    // back into column.
+    const inContactNow = (masks[e.hex] & (1 << (1 - e.side))) !== 0;
+    const frontage = footprintLineFrontageMm(present(e));
+    if (inContactNow && e.compressionMm < frontage) {
+      const deploying = marchSpeedMmPerH(w, e, { ...plan, march: plan.march === 'none' ? 'close' : plan.march });
+      e.compressionMm = Math.min(frontage, e.compressionMm + idiv(deploying * dt, 3600));
+    } else if (!inContactNow && plan.march === 'advance') {
+      e.compressionMm = 0;
     }
   }
 }
