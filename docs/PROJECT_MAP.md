@@ -52,7 +52,7 @@ gross = served × norm × issued/need; output = gross × labour quality) — and
 - `marchable(w: World, e: Element)` — The route can be walked: a next hex enterable, or an exit whose edge the element stands on.
 - `contactLineMm()` — How far into a hex the enemy still holds an element may close: the line of contact, in mm.
 - `hexBoundaryMm()` — How far an element travels before it enters the next hex: the boundary, in mm.
-- `planLabour(w: World, e: Element, enemies: Uint8Array)` — Divide the element's heads for the sub-step: out of contact everyone marches, holders fight, contact moves split close/fight, retreats fight their way out, yields are all heads leaving.
+- `planLabour(w: World, e: Element, enemies: Uint8Array)` — Divide the element's heads for the sub-step: out of contact everyone marches (in column), holders in line fight, contact moves deploy — the compression ramp replaces the flat closing split — and the formed line presses with the m0 half, retreats fight their way out, yields are all heads leaving.
 - `fightHeads(plan: LabourPlan)` — Heads free to fight this sub-step: everybody who is not marching.
 - `labourPhase(w: World, now: number = w.clock)` — The labour plan of every element, fresh each sub-step; announces a fighting withdrawal's first split.
 
@@ -90,7 +90,10 @@ facing, depth into it, area proportional to bodies — stamped onto the lattice 
 coverage permille. Nothing consumes the stamp yet (M1.1c); the shape values are TUNE.
 
 - `facingOfLeg(g: HexGrid, from: number, to: number)` — Facing of a leg from `from` to `to`, in the neighbours' direction order (E, W, NE, NW, SE, SW); -1 when the two hexes are not adjacent.
-- `footprintFrontageMm(bodies: number)` — Frontage of the footprint, mm: the bodies in line, capped by the doctrinal maximum.
+- `footprintLineFrontageMm(bodies: number)` — Frontage of the firing line, mm: the bodies in line, capped by the doctrinal maximum.
+- `footprintColumnFrontageMm()` — Frontage of the march blob, mm: 40 m wide at this hex scale (TUNE).
+- `footprintShapeOf(bodies: number, compressionMm: number)` — The footprint's shape: 'line' once the compression walk has covered the firing line's frontage, 'march' (the column) before that.
+- `footprintFrontageMm(bodies: number, shape: 'march' | 'line')` — Frontage of the footprint, mm, by shape: the line's front, or the column's files.
 - `footprintDepthMm(bodies: number, frontage: number)` — Depth of the footprint, mm: the area the bodies fill spread over the frontage, floored at the minimum.
 - `corners(w: World, e: Element)` — The footprint rectangle's four corners in mm, clockwise: centre ± half the frontage across, ± half the depth into the facing.
 - `clipAxis(poly: [number, number][], axis: 0 | 1, bound: number, keepGreater: boolean)` — Clip a convex polygon against `axis <= bound` or `axis >= bound` (Sutherland–Hodgman); points on the boundary are inside, and a crossing edge is cut by integer interpolation.
