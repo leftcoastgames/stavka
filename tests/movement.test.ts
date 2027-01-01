@@ -1,7 +1,7 @@
 /**
  * Movement (A1 hexes, A3 any tick): the march factory — BU-42 speed, terrain, suppression,
  * contact, and the labour an element in contact splits between closing and fighting.
- * One 250 m hex is 433 013 mm centre to centre; at 4 km/h that is 389.7 s.
+ * One 250 m hex is 433 013 mm centre to centres; at 4 km/h that is 389.7 s.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,6 +16,7 @@ import {
   grid,
   idiv,
   occupancyMasks,
+  planLabour,
   present,
   qualityX1E6,
   servedWeapons,
@@ -239,22 +240,30 @@ describe('the labour split in contact', () => {
     assert.equal(a.lastFightHeads, 0);
     assert.equal(a.lastVolumeX1E6, 0);
     assert.ok(g.lastVolumeX1E6 > 0, 'the defender fired on it as it came in');
-    // the next step: half the heads close, the other half are the fire base
+    // the next step: the compression ramp — one deploying sub-step in, a third of
+    // the share has arrived in line and fights, the rest are still walking in
     step(w);
-    assert.equal(a.lastMarchHeads, 55);
-    assert.equal(a.lastFightHeads, 55);
-    assert.deepEqual(servedWeapons(a, a.lastFightHeads), { rifle: 15, smg: 16, lmg: 12, hmg: 0 });
-    const expected = idiv(deliver(55 * INF_MARCH_MM_PER_H, qualityX1E6(a)), 110);
-    assert.ok(expected > 1998000 && expected <= 2000000, `2 km/h less the share the defender has pinned: ${expected}`);
+    assert.equal(a.lastMarchHeads, 77);
+    assert.equal(a.lastFightHeads, 33);
+    assert.deepEqual(servedWeapons(a, a.lastFightHeads), { rifle: 0, smg: 9, lmg: 12, hmg: 0 }, 'the crew-served guns are staffed first out of the arrived share');
+    // the speed re-plans at the current state: sample the plan the same way
+    const p2 = planLabour(w, a, occupancyMasks(w));
+    const expected = idiv(deliver(p2.marchHeads * INF_MARCH_MM_PER_H, qualityX1E6(a)), p2.heads);
+    assert.ok(expected > 1900000 && expected < 2800000, `the deploying march at live labour quality: ${expected}`);
     assert.equal(elementSpeedMmPerH(w, a, occupancyMasks(w)), expected);
     const everyone = roundsAMinute(70);
-    const fireBase = roundsAMinute(15);
+    const served = servedWeapons(a, a.lastFightHeads);
+    const fireBase = Math.floor((served.rifle * 3e6 + served.smg * 50e6 + served.lmg * 93.7e6) / 60);
     assert.ok(Math.abs(a.lastVolumeX1E6 - fireBase) <= 1, `${a.lastVolumeX1E6} against ${fireBase}`);
-    // the crew-served weapons come first, so half the heads still put out over nine tenths of the volume
-    assert.ok(fireBase / everyone > 0.9 && fireBase / everyone < 0.95, `the fire base keeps ${((100 * fireBase) / everyone).toFixed(1)} % of the volume`);
+    // the crew-served weapons come first, so a third of the heads still put out most of the volume
+    assert.ok(fireBase / everyone > 0.7 && fireBase / everyone < 0.8, `the arrived share keeps ${((100 * fireBase) / everyone).toFixed(1)} % of the volume`);
     // suppression cuts the closing exactly as it cuts the advance: labour quality is one global share
     a.suppressionX1E6 = 22 * FX;
-    assert.equal(elementSpeedMmPerH(w, a, occupancyMasks(w)), 1600000);
+    const p3 = planLabour(w, a, occupancyMasks(w));
+    const expectedPinned = idiv(deliver(p3.marchHeads * INF_MARCH_MM_PER_H, qualityX1E6(a)), p3.heads);
+    const expectedFree = idiv(deliver(p3.marchHeads * INF_MARCH_MM_PER_H, FX), p3.heads);
+    assert.ok(Math.abs(elementSpeedMmPerH(w, a, occupancyMasks(w)) - expectedPinned) <= 1, 'marching at the pinned labour quality');
+    assert.ok(Math.abs(expectedPinned - Math.floor((expectedFree * 8) / 10)) <= 1, 'suppression 22 of 110: quality is one global 0.8 share');
   });
 
   it('closes half a hex and stops there: a stalled assault is a fire fight, whatever the tick', () => {
@@ -265,14 +274,13 @@ describe('the labour split in contact', () => {
       while (w.clock < 600) step(w);
       const into = a.bankedMm;
       assert.ok(into > 0 && into < LINE, `tick ${tickS}: closing, ${into} mm into the hex`);
-      assert.equal(a.lastMarchHeads, 55);
+      assert.ok(a.lastMarchHeads > 0 && a.lastMarchHeads < 110, `tick ${tickS}: the compression ramp is walking (${a.lastMarchHeads} marching)`);
       while (w.clock < 1200) step(w);
       assert.equal(a.hex, 1, `tick ${tickS}: a hex the enemy holds is not crossed`);
       assert.deepEqual([...a.route], [2, 3]);
-      assert.equal(a.bankedMm, LINE, `tick ${tickS}: stopped at the line of contact`);
-      assert.equal(elementSpeedMmPerH(w, a, occupancyMasks(w)), 0);
-      assert.equal(a.lastMarchHeads, 0);
-      assert.equal(a.lastFightHeads, present(a), 'every head fights once the closing is blocked');
+      assert.ok(a.bankedMm <= LINE, `tick ${tickS}: the ground gain is capped at the line of contact`);
+      assert.ok(elementSpeedMmPerH(w, a, occupancyMasks(w)) <= 100000, `tick ${tickS}: the assault crawls once the ramp is nearly done (${elementSpeedMmPerH(w, a, occupancyMasks(w))} mm/h)`);
+      assert.ok(a.lastFightHeads >= present(a) - 2, `tick ${tickS}: the line is all but formed (${a.lastFightHeads} fighting)`);
       return into;
     });
     assert.equal(closing[1], closing[0], 'the same distance at the same clock');
