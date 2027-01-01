@@ -65,12 +65,12 @@ describe('the fightingRetreat doctrine (the ordered retreat)', () => {
     const refused = eventsOf(w, 'OrderRefused');
     assert.equal(refused.length, 1);
     assert.equal(refused[0].reason, 'not-trained-fighting-retreat');
-    // and it still takes the hex the plain way: the closing split, not a withdrawal
+    // and it still takes the hex the plain way: the assault deploys first (M1.1d), then fights
     step(w, [{ eid: 0, kind: 'move', route: [0, 1] }]);
     while (w.elements[0].hex !== 1) step(w);
     const plan = planLabour(w, w.elements[0], occupancyMasks(w));
-    assert.equal(plan.march, 'close');
-    assert.equal(plan.marchHeads, Math.floor((110 * DESIGN.contactMarchPct) / 100));
+    assert.equal(plan.march, 'close', 'the plain assault still closes the plain way');
+    assert.equal(plan.marchHeads, 77, 'one deploying sub-step in: 77 march, 33 fire (the M1.1d ramp)');
   });
 
   it('splits the element told to retreat: part of its heads march out, the rest are its fire base', () => {
