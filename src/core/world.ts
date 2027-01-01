@@ -338,6 +338,7 @@ export function buildWorld(s: Scenario): World {
       hex: f.hex,
       posture: 'hold',
       facing: 0,
+      compressionMm: 0,
       xmm: centerXmm[f.hex],
       ymm: centerYmm[f.hex],
       route: [],
