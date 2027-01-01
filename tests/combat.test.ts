@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import type { Posture, Scenario, World } from '../src/core/types.ts';
 import {
   buildWorld,
+  footprintLineFrontageMm,
   contactLineMm,
   effectivenessX1E6,
   elementsInHex,
@@ -59,9 +60,12 @@ function inOneHex(s: Scenario, postures: Posture[]): World {
 const pair = (rows: string[], seed: number, durationS: number, aToe = ENEMY, gToe = ENEMY, tickS = 60): Scenario =>
   tinyScenario({ rows, seed, tickS, durationS, forces: [force('a', 1, aToe), force('g', 1, gToe, 1)] });
 
-/** Two companies holding in one hex. */
-const duel = (rows: string, seed = 1, tickS = 60, durationS = 4 * H, aToe = ENEMY, gToe = ENEMY): World =>
-  inOneHex(pair([rows], seed, durationS, aToe, gToe, tickS), ['hold', 'hold']);
+/** Two companies holding in one hex, formed into the firing line (the m0 calibration reference is two DEPLOYED companies). */
+const duel = (rows: string, seed = 1, tickS = 60, durationS = 4 * H, aToe = ENEMY, gToe = ENEMY): World => {
+  const w = inOneHex(pair([rows], seed, durationS, aToe, gToe, tickS), ['hold', 'hold']);
+  for (const e of w.elements) e.compressionMm = footprintLineFrontageMm(present(e));
+  return w;
+};
 
 /** Advance to a clock in seconds (stops early if the scenario ends). */
 function runUntil(w: World, clock: number): void {
@@ -548,24 +552,26 @@ describe('the labour budget (factory.ts): a head marches or it fights', () => {
     }
   });
 
-  it('fires with its fire base while it closes in contact, and with everyone once the closing is blocked', () => {
+  it('fires with its arrived share while it deploys, and with everyone once the line is formed (M1.1d)', () => {
     const w = inOneHex(pair(['....'], 1, 4 * H), ['move', 'hold']);
     const [a, g] = w.elements;
-    const defenders = present(g);
     step(w);
-    assert.equal(a.lastMarchHeads, 55);
-    assert.equal(a.lastFightHeads, 55);
-    assert.deepEqual(servedWeapons(a, 55), { rifle: 15, smg: 16, lmg: 12, hmg: 0 }, 'the fire base: the LMGs, the SMGs, 15 riflemen');
-    assert.ok(Math.abs(a.lastVolumeX1E6 - roundsOf(a, 55)) <= 1, `closing: ${a.lastVolumeX1E6} against ${roundsOf(a, 55)}`);
-    assert.equal(g.lastFightHeads, defenders, 'the defender is not going anywhere: everyone fires');
-    assert.ok(Math.abs(g.lastVolumeX1E6 - roundsOf(g, defenders)) <= 1);
-    // the line of contact is 216 506 mm away and the closing runs at 2 km/h: seven steps
-    runUntil(w, 7 * 60);
+    // fresh contact: the ambush penalty — every head deploying, nobody fires yet
+    assert.equal(a.lastMarchHeads, 110);
+    assert.equal(a.lastFightHeads, 0);
+    assert.equal(a.lastVolumeX1E6, 0);
+    assert.equal(g.lastFightHeads, 0, 'the defender is a blob too: it deploys before it fights');
+    // the ramp: the arrived share fights, growing each sub-step
+    step(w);
+    assert.equal(a.lastMarchHeads, 77);
+    assert.equal(a.lastFightHeads, 33);
+    assert.deepEqual(servedWeapons(a, 33), { rifle: 0, smg: 9, lmg: 12, hmg: 0 }, 'the crew-served guns are staffed first out of the arrived share');
+    assert.equal(g.lastFightHeads, 33);
+    // the walk to the line of contact ends in the stalled fire fight with everyone
+    runUntil(w, 30 * 60);
     assert.equal(a.bankedMm, contactLineMm());
-    assert.equal(a.lastMarchHeads, 55, 'it was still closing during the seventh step');
-    const attackers = present(a);
-    step(w);
     assert.equal(a.lastMarchHeads, 0);
+    const attackers = present(a);
     assert.equal(a.lastFightHeads, attackers, 'a stalled assault is a fire fight');
     assert.ok(Math.abs(a.lastVolumeX1E6 - roundsOf(a, attackers)) <= 1, `blocked: ${a.lastVolumeX1E6} against ${roundsOf(a, attackers)}`);
   });
