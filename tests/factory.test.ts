@@ -23,6 +23,7 @@ import {
   planLabour,
   present,
   qualityX1E6,
+  footprintLineFrontageMm,
 } from '../src/core/index.ts';
 import { FX, HEX_STEP_MM, INF_MARCH_MM_PER_H } from '../src/data/norms.ts';
 import { COMPANY, force, tinyScenario, toe } from './helpers.ts';
@@ -37,12 +38,13 @@ function pair(rows = ['....']): { w: World; a: Element; g: Element } {
 /** The company's labour plan for a sub-step starting now, with the occupancy as it stands. */
 const planOf = (w: World, a: Element): ReturnType<typeof planLabour> => planLabour(w, a, occupancyMasks(w));
 
-/** The company in contact: standing in the platoon's hex with a route on through it. */
+/** The company in contact: standing in the platoon's hex with a route on through it, deployed halfway. */
 function closing(): { w: World; a: Element } {
   const { w, a } = pair();
   a.hex = 1;
   a.posture = 'move';
   a.route = [2];
+  a.compressionMm = 110000; // deployed halfway: the m0 55/55 split is the ramp's midpoint
   return { w, a };
 }
 
@@ -110,12 +112,23 @@ describe('one labour budget per element', () => {
     assert.deepEqual(planOf(p.w, p.a), { heads: 110, marchHeads: 0, march: 'none', leg: -1 }, 'only a move order marches');
   });
 
-  it('does not split on the defensive: an element holding in contact fights with everyone', () => {
+  it('does not split on the defensive: a formed holder fights with everyone', () => {
     const { w, a } = pair();
     a.hex = 1;
     a.posture = 'hold';
+    a.compressionMm = footprintLineFrontageMm(110); // the firing line is formed
     assert.deepEqual(planOf(w, a), { heads: 110, marchHeads: 0, march: 'none', leg: -1 });
     assert.equal(fightHeads(planOf(w, a)), 110);
+  });
+
+  it('a march blob caught by contact fights with nobody and deploys (M1.1d)', () => {
+    const { w, a } = pair();
+    a.hex = 1;
+    a.posture = 'move';
+    a.route = [2];
+    a.compressionMm = 0;
+    assert.deepEqual(planOf(w, a), { heads: 110, marchHeads: 110, march: 'close', leg: 2 }, 'the ambush penalty: all heads deploying, nobody fires yet');
+    assert.equal(fightHeads(planOf(w, a)), 0);
   });
 
   it('splits the heads of an element that is in contact and is not holding', () => {
@@ -124,26 +137,33 @@ describe('one labour budget per element', () => {
     assert.equal(fightHeads(planOf(w, a)), 55, 'the other half is the fire base');
   });
 
-  it('ends the split at the line of contact: a stalled assault is a fire fight', () => {
+  it('ends the split at the line of contact: the arrived share fights, the rest deploys in place', () => {
     const { w, a } = closing();
     a.bankedMm = contactLineMm() - 1;
     assert.equal(planOf(w, a).march, 'close');
     a.bankedMm = contactLineMm();
+    assert.deepEqual(planOf(w, a), { heads: 110, marchHeads: 55, march: 'none', leg: 2 }, 'stalled at the line, mid-ramp: the arrived half fights');
+    a.compressionMm = footprintLineFrontageMm(110); // the line formed: every head fights
     assert.deepEqual(planOf(w, a), { heads: 110, marchHeads: 0, march: 'none', leg: -1 });
+    assert.equal(fightHeads(planOf(w, a)), 110);
   });
 
   it('splits the heads of an assault whose route ends in the hex the enemy holds too', () => {
     // A unit ordered TO the hex is not on the defensive until it has closed to the line:
-    // it closes with half its heads inside its own hex, like a unit passing through.
+    // it closes with its deployed share inside its own hex, like a unit passing through.
     const { w, a } = pair();
     a.hex = 1;
     a.posture = 'move';
     a.route = [];
+    a.compressionMm = 110000; // deployed halfway: the m0 55/55 split is the ramp's midpoint
     const plan = planOf(w, a);
     assert.deepEqual(plan, { heads: 110, marchHeads: 55, march: 'close', leg: 1 });
     assert.equal(marchSpeedMmPerH(w, a, plan), 2000000, 'the ground of its own hex rates the closing');
     a.bankedMm = contactLineMm();
-    assert.equal(planOf(w, a).march, 'none', 'stalled at the line: every head fights');
+    assert.deepEqual(planOf(w, a), { heads: 110, marchHeads: 55, march: 'none', leg: 1 }, 'stalled at the line: the arrived share fights, the rest deploys in place');
+    assert.equal(fightHeads(planOf(w, a)), 55);
+    a.compressionMm = footprintLineFrontageMm(110); // the line formed: every head fights
+    assert.deepEqual(planOf(w, a), { heads: 110, marchHeads: 0, march: 'none', leg: -1 });
     assert.equal(fightHeads(planOf(w, a)), 110);
     a.posture = 'hold';
     assert.equal(planOf(w, a).march, 'none', 'a holder never closes');
