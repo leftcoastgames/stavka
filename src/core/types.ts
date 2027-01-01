@@ -16,8 +16,8 @@ export const ENEMY: Side = 1;
  * (see SCENARIOS.md). `stream` and `ravine` cannot be entered; a `ford` is a stream hex
  * that can be waded, slowly.
  *
- * M1: this legend is the hex-aid layer the PLAYER sees and the base recipe the
- * field is painted from; resolution itself reads the lattice (field.ts).
+ * M1: this legend is the hex-aid layer the PLAYER sees and the base recipe the field is
+ * painted from; resolution itself reads the lattice (field.ts).
  */
 export type TerrainKind = 'open' | 'road' | 'forest' | 'village' | 'stream' | 'bridge' | 'hill' | 'trench' | 'marsh' | 'ford' | 'ravine';
 export const TERRAIN_KINDS: TerrainKind[] = ['open', 'road', 'forest', 'village', 'stream', 'bridge', 'hill', 'trench', 'marsh', 'ford', 'ravine'];
@@ -349,6 +349,11 @@ export interface Element {
    *  SW); it follows the leg while marching and holds otherwise (M1.1b; the
    *  footprint shapes it sizes are TUNE pending research) */
   facing: number;
+  /** how far the compression walk has carried the men from column into the firing
+   *  line, mm (M1.1d); the arrived share of the bodies fires, the rest are still
+   *  deploying. Resets to the column when the element marches out of contact.
+   *  Checksummed */
+  compressionMm: number;
   /** continuous position, mm — the state the march machinery writes every
    *  sub-step (M1.1a); the address `hex` still flips when a leg completes,
    *  not when the position crosses into the next hex. The checksum sees it
@@ -397,7 +402,7 @@ export interface Element {
   lastInflictPerLaborHourX1E6: number;
   lastAimX1E6: number;
   lastResistPermille: number;
-  /** the labour plan of the most recent sub-step: heads that fought and heads that marched (factory.ts) */
+  /** the labour plan of the most recent combat sub-step (X1E6) */
   lastFightHeads: number;
   lastMarchHeads: number;
   /** what the march of the most recent sub-step was doing (diagnostic; factory.ts) */
