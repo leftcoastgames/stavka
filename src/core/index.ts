@@ -59,5 +59,5 @@ export { FX, idiv } from './int.ts';
 export { DOCTRINES } from './types.ts';
 export type { March, MoraleState } from './types.ts';
 export { moralePhase, decayMorale, setMorale, checkSurrender, moraleQualityPermille } from './morale.ts';
-export { facingOfLeg, footprintFrontageMm, footprintDepthMm, footprintCoverage, terrainUnderPermille } from './footprint.ts';
+export { facingOfLeg, footprintLineFrontageMm, footprintColumnFrontageMm, footprintShapeOf, footprintFrontageMm, footprintDepthMm, footprintCoverage, terrainUnderPermille } from './footprint.ts';
 export type { StampCell } from './footprint.ts';

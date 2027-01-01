@@ -7,6 +7,7 @@ import type { Element, March, World } from './types.ts';
 import { isExit } from './types.ts';
 import { FX, idiv } from './int.ts';
 import { DESIGN, HEX_STEP_MM } from '../data/norms.ts';
+import { footprintLineFrontageMm } from './footprint.ts';
 import { exitEdgeOf, onEdge, present, emit } from './world.ts';
 
 /** Leontief crewing: the pieces of capital that the heads offered can serve. */
@@ -60,7 +61,7 @@ export function hexBoundaryMm(): number {
   return HEX_STEP_MM - contactLineMm();
 }
 
-/** Divide the element's heads for the sub-step: out of contact everyone marches, holders fight, contact moves split close/fight, retreats fight their way out, yields are all heads leaving. */
+/** Divide the element's heads for the sub-step: out of contact everyone marches (in column), holders in line fight, contact moves deploy — the compression ramp replaces the flat closing split — and the formed line presses with the m0 half, retreats fight their way out, yields are all heads leaving. */
 export function planLabour(w: World, e: Element, enemies: Uint8Array): LabourPlan {
   const heads = present(e);
   if (heads <= 0) return { heads: 0, marchHeads: 0, march: 'none', leg: -1 };
@@ -81,6 +82,20 @@ export function planLabour(w: World, e: Element, enemies: Uint8Array): LabourPla
     if (!wayOut) return { heads, marchHeads: 0, march: 'none', leg: -1 };
     return { heads, marchHeads: idiv(heads * DESIGN.retreatMarchPct, 100), march: 'retreat', leg };
   }
+  // In contact. The compression ramp (M1.1d, ruling 2): a body fires once it has
+  // walked into the firing line, so the arrived share fights and the rest are
+  // still deploying — a march blob caught by contact fights with nobody (the
+  // ambush penalty) and the fight ramps up over the transit time.
+  const frontage = footprintLineFrontageMm(heads);
+  if (e.compressionMm < frontage) {
+    const firing = idiv(heads * e.compressionMm, frontage);
+    const marchHeads = heads - firing;
+    const closing = e.posture === 'move' && e.bankedMm < contactLineMm() && (e.route.length === 0 || marchable(w, e));
+    return { heads, marchHeads, march: closing ? 'close' : 'none', leg };
+  }
+  // The firing line is formed. At the line of contact a stalled assault is a
+  // fire fight with everyone; short of it, the formed line presses with the m0
+  // half (the interim split — M1.2a's bearing fractions replace it).
   if (e.posture !== 'move' || e.bankedMm >= contactLineMm() || (e.route.length > 0 && !marchable(w, e))) {
     return { heads, marchHeads: 0, march: 'none', leg: -1 };
   }
