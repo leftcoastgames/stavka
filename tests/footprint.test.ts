@@ -2,8 +2,9 @@
  * The analytic footprint (M1.1b): facing follows the leg, the rectangle is hex-aligned
  * with area proportional to bodies, the stamp is per-cell coverage permille that
  * conserves the rectangle's area, and the terrain integrals are coverage-weighted
- * means. Nothing consumes the stamp yet — these pins hold the geometry still while
- * M1.1c wires the scalars in.
+ * means. M1.1c wired the scalars in; M1.1d adds the two shapes — the march
+ column and the firing line — and the compression walk that deploys one into
+ the other on contact.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,9 +12,12 @@ import {
   buildWorld,
   checksum,
   facingOfLeg,
+  footprintColumnFrontageMm,
   footprintCoverage,
   footprintDepthMm,
+  footprintLineFrontageMm,
   footprintFrontageMm,
+  footprintShapeOf,
   grid,
   step,
   terrainUnderPermille,
@@ -33,6 +37,7 @@ function company(facing: number, tickS = 60): World {
     }),
   );
   w.elements[0].facing = facing;
+  w.elements[0].compressionMm = footprintLineFrontageMm(110); // deployed: the stamp pins measure the line
   step(w);
   return w;
 }
@@ -71,16 +76,19 @@ describe('facing (M1.1b: the front follows the leg)', () => {
 
 describe('footprint shapes (TUNE: area proportional to bodies)', () => {
   it('frontage is the bodies in line, capped; depth is the area over the frontage, floored', () => {
-    assert.equal(footprintFrontageMm(110), 220000, '110 men at 2 m of front');
-    assert.equal(footprintFrontageMm(220), 300000, '220 men hit the doctrinal maximum');
+    assert.equal(footprintLineFrontageMm(110), 220000, '110 men at 2 m of front');
+    assert.equal(footprintColumnFrontageMm(), 40000, 'the march blob walks 40 m abreast at this hex scale');
+    assert.equal(footprintShapeOf(110, 0), 'march', 'no compression: column');
+    assert.equal(footprintShapeOf(110, 220000), 'line', 'the compression walk done: line');
+    assert.equal(footprintLineFrontageMm(220), 300000, '220 men hit the doctrinal maximum');
     assert.equal(footprintDepthMm(110, 220000), 20000, '4400 m² over 220 m of front is exactly 20 m');
     assert.equal(footprintDepthMm(220, 300000), 29333, '8800 m² over the capped front');
     assert.equal(footprintDepthMm(0, 0), 10000, 'no bodies, no division by zero');
   });
 
   it('area doubles when the bodies double (to the idiv slack of the two depth divisions)', () => {
-    const a110 = footprintFrontageMm(110) * footprintDepthMm(110, footprintFrontageMm(110));
-    const a220 = footprintFrontageMm(220) * footprintDepthMm(220, footprintFrontageMm(220));
+    const a110 = footprintFrontageMm(110, 'line') * footprintDepthMm(110, footprintFrontageMm(110, 'line'));
+    const a220 = footprintFrontageMm(220, 'line') * footprintDepthMm(220, footprintFrontageMm(220, 'line'));
     assert.ok(Math.abs(a220 - 2 * a110) <= 600000, `${a220} against ${2 * a110}`);
   });
 });
@@ -92,14 +100,14 @@ describe('the stamp (per-cell coverage permille)', () => {
     const f = w.field;
     const S = f.cellEdgeMm;
     const cov = footprintCoverage(w, e);
-    const area = footprintFrontageMm(110) * footprintDepthMm(110, footprintFrontageMm(110));
+    const area = footprintFrontageMm(110, 'line') * footprintDepthMm(110, footprintFrontageMm(110, 'line'));
     const analytic = Math.floor((area * 1000) / (S * S));
     // conservation: per-cell floors lose at most one permille per touched cell
     let sum = 0;
     for (const s of cov) sum += s.permille;
     assert.ok(sum >= analytic - cov.length && sum <= analytic, `Σ coverage ${sum} against the analytic ${analytic}`);
     // every cell's permille equals the independently computed rectangle∩cell overlap
-    const frontage = footprintFrontageMm(110);
+    const frontage = footprintFrontageMm(110, 'line');
     const depth = footprintDepthMm(110, frontage);
     for (const s of cov) {
       const [bx, by] = (() => {
@@ -125,7 +133,7 @@ describe('the stamp (per-cell coverage permille)', () => {
     assert.deepEqual(cov1, cov2, 'the stamp is deterministic');
     const f = w.field;
     const S = f.cellEdgeMm;
-    const area = footprintFrontageMm(110) * footprintDepthMm(110, footprintFrontageMm(110));
+    const area = footprintFrontageMm(110, 'line') * footprintDepthMm(110, footprintFrontageMm(110, 'line'));
     const analytic = Math.floor((area * 1000) / (S * S));
     let sum = 0;
     for (const s of cov1) sum += s.permille;
